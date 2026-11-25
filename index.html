@@ -1086,7 +1086,7 @@ window.CuentaAmable = (() => {
   // Micrófono para dictar en cada hueco de texto (Gustavo, 9-11-2026): icono de línea, nunca emoji.
   // Dos formas: el dictado del navegador (Chrome, Android) o, si no hay o falla (Brave…), grabar la voz y que el registro
   // la pase a texto con IA (POST /transcribir). Primer toque: empieza (rojo). Segundo toque: para y escribe.
-  // Pregunta 9 (Gustavo, 9-11-2026): el sapo y las 2 estrellas se ponen en el calendario de Amable Life
+  // Pregunta 8 (Gustavo, 9-11-2026; 25-11-2026 la tarea rana pasa a ser la tarea de dinero 💲/💵): la tarea 💲 y las 2 estrellas se ponen en el calendario de Amable Life
   const LIFE_URL = 'https://gcalabro12.github.io/Amable-Life/';
   const ICO_CAL_LINEA = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   const ICO_HECHO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1301,8 +1301,8 @@ window.CuentaAmable = (() => {
       <div class="chips">${DINERO.map(([k, n]) => `<label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</div>
       ${area('dinero_otro', 'Otra cosa: un cobro, una venta, un gasto, una propuesta…')}
       <div class="preg">8. 🎯 Prepara tu calendario de mañana</div>
-      <div class="paso-cal"><b>🐸 Ponle prioridad sapo al menos a una tarea importante de mañana</b>
-        <div class="ayuda">En Amable Life, abre la tarea y elige «Prioridad alta (tarea rana)»: el 🐸 se pone solo al principio. Es la de 60 a 90 minutos: urgente o que te dé satisfacción.</div></div>
+      <div class="paso-cal"><b>💲 Elige la tarea que te da dinero y ponle 💲 o 💵, al menos a una tarea de mañana</b>
+        <div class="ayuda">En Amable Life, abre la tarea y pon 💲 o 💵 al principio del título. Es la que te acerca a cobrar: vender, preparar una propuesta, avanzar un producto…</div></div>
       <div class="paso-cal"><b>⭐ Ponle prioridad estrella a 2 tareas importantes de mañana</b>
         <div class="ayuda">En cada una, elige «Prioridad alta (tarea estrella)»: la ⭐ se pone sola al principio.</div></div>
       <div class="cal-botones">
@@ -1313,7 +1313,7 @@ window.CuentaAmable = (() => {
       <div class="diario-fin">
         <button type="button" data-a="diario-hecho" class="btn-hecho btn-diario-hecho${r.hecho ? ' on' : ''}" aria-pressed="${r.hecho ? 'true' : 'false'}">${ICO_HECHO}${r.hecho ? 'Diario hecho' : 'Marcar el diario como hecho'}</button>
       </div>
-      ${diarioHecho(r) ? '<div class="final">🎉 ¡Muy bien! Que descanses. Mañana, a comerte el sapo y el día 🥳</div>' : ''}`;
+      ${diarioHecho(r) ? '<div class="final">🎉 ¡Muy bien! Que descanses. Mañana, a por tu tarea 💲 y a por el día 🥳</div>' : ''}`;
     cargarNumerosDiario(); marcarMics(); if (!modoVoz) ponerNotaMic();
     requestAnimationFrame(() => crecerTodo(caja));
   }
@@ -1409,7 +1409,7 @@ window.CuentaAmable = (() => {
       + p('🔮 Viví alineado:', al + (r.porque ? (al ? ' — ' : '') + r.porque : '')) + p('🔮 ' + (r.valor || 'Conexión') + ':', (r.conexion || []).map(conexTxt).join(' · ')) + p('🙏🏽 Agradezco:', r.agradecer)
       + p('🧠 Aprendí:', r.aprendido)
       + p('💶 Dinero:', [...(r.dinero || []).map(k => (DINERO.find(x => x[0] === k) || [k, k])[1]), r.dinero_otro].filter(Boolean).join(' · '))
-      + p('🐸 Día siguiente:', r.planificado ? 'sapo y 2 estrellas puestos en el calendario' : '') + p('🎯 Tarea más importante para el día siguiente:', r.sapo) + p('🎯 Otras tareas:', r.otras_tareas)
+      + p('💲 Día siguiente:', r.planificado ? 'tarea de dinero 💲 y 2 estrellas puestas en el calendario' : '') + p('🎯 Tarea más importante para el día siguiente:', r.sapo) + p('🎯 Otras tareas:', r.otras_tareas)
       + p('✅', r.hecho ? 'Diario marcado como hecho' : '')
       || '<p class="reg-nota">Este día está vacío.</p>';
   }
