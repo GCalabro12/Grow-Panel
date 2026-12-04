@@ -869,7 +869,9 @@ window.CuentaAmable = (() => {
     };
     const botonW = a => a.id && !a.sinAbrir ? `<button type="button" class="abrir-app abrir-wide" data-a="abrir-app" data-id="${esc(a.id)}">Abrir app</button>` : '';
     const botonN = a => a.id && !a.sinAbrir ? `<button type="button" class="abrir-app abrir-narrow" data-a="abrir-app" data-id="${esc(a.id)}">Abrir app</button>` : '';
-    const ddmmTxt = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
+    const MES_ABR = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const diaMesTxt = f => f ? Number(f.slice(8, 10)) + ' ' + MES_ABR[Number(f.slice(5, 7)) - 1] : '';            // Sleep: 29 nov
+    const diaMesMayTxt = f => f ? Number(f.slice(8, 10)) + '/' + MES_ABR[Number(f.slice(5, 7)) - 1].toUpperCase() : ''; // Calistenia: 2/DIC
     // El dato más significativo de cada app (Gustavo, 17-11-2026): pasos, práctica, horas de sueño, tareas, sesiones, meta
     const lineaApp = (a, datos) => {
       if (!datos) return '';
@@ -879,7 +881,7 @@ window.CuentaAmable = (() => {
       switch (a.registro) {
         case 'amable-pc': return datos.pasos ? `Pasos hoy <b>${hoyV('pasos')}</b> · 7 días <b>${semV('pasos')}</b>` : '';
         case 'amable-flow': return datos.minutos_presencia ? `Práctica hoy <b>${hoyV('minutos_presencia')}</b> min · 7 días <b>${semV('minutos_presencia')}</b> min` : '';
-        case 'amable-sleep': return datos.horas_sueno ? `Anoche <b>${ultV('horas_sueno')} h</b>${datos.horas_sueno.ultFecha ? ` (${ddmmTxt(datos.horas_sueno.ultFecha)})` : ''} · media 7 días <b>${datos.horas_sueno.n ? num(datos.horas_sueno.semana / datos.horas_sueno.n) : '—'}</b>` : '';
+        case 'amable-sleep': return datos.horas_sueno ? `Última noche <b>${ultV('horas_sueno')} h</b>${datos.horas_sueno.ultFecha ? ` (${diaMesTxt(datos.horas_sueno.ultFecha)})` : ''} · media 7 días <b>${datos.horas_sueno.n ? num(datos.horas_sueno.semana / datos.horas_sueno.n) : '—'}</b>` : '';
         case 'amable-life': {
           const foco = datos.tarea_focus && datos.tarea_focus.hoyTxt ? `En Focus: <b>${esc(datos.tarea_focus.hoyTxt)}</b>` : '';
           const pend = datos.tareas_pendientes ? `Pendientes hoy <b>${hoyV('tareas_pendientes')}</b> (fijas <b>${hoyV('tareas_fijas_pendientes')}</b> · flexibles <b>${hoyV('tareas_flexibles_pendientes')}</b>)` : '';
@@ -887,7 +889,7 @@ window.CuentaAmable = (() => {
         }
         case 'amable-fit': {
           const u = datos.ultima_sesion;
-          if (u) return `Sesión <b>${ultV('ultima_sesion')}</b> · última el <b>${ddmmTxt(u.ultFecha)}</b>`;
+          if (u) return `Sesión <b>${ultV('ultima_sesion')}</b> · última el <b>${diaMesMayTxt(u.ultFecha)}</b>`;
           return datos.minutos ? `Hoy <b>${hoyV('minutos')}</b> min de ejercicio` : '';
         }
         case 'amable-meta': {
