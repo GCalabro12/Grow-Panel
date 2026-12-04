@@ -174,6 +174,15 @@ body.visor-abierto{overflow:hidden}
 .valor-sub{margin-top:2px}
 .valor-q{margin:4px 0 6px;font-weight:600}
 @media (prefers-color-scheme:dark){.valor-chip{background:#2e1065;color:#ddd6fe}.valor-chip:hover{background:#3b0764}}
+.conex-fila select option[value="otro"]{font-weight:700}
+.din-wrap{display:inline-flex;align-items:center;gap:4px}
+.din-lapiz{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:4px;width:26px;height:26px}
+.din-lapiz svg{width:14px;height:14px}
+.din-ed{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.din-ed input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
+.din-emo{width:56px}
+.din-txt{width:200px;max-width:100%}
+.din-ok{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border:0;border-radius:10px;background:#f59e0b;color:#1c1300;cursor:pointer}
 .conex-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
 .conex-col{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:6px}
 .conex-col input{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
@@ -1067,13 +1076,24 @@ window.CuentaAmable = (() => {
   const BIEN = [['dormir', '😴 Dormí bien'], ['gente', '👥 Tiempo con personas que quiero'], ['naturaleza', '🌳 Naturaleza o aire libre'], ['logro', '🏆 Logré algo que me importa'],
     ['calma', '🧘 Un momento de calma'], ['ayudar', '🤝 Ayudé a alguien'], ['disfrutar', '🎨 Hice algo que disfruto']];
   // Pregunta del dinero (Gustavo, 11-11-2026): respuestas rápidas + hueco abierto
-  const DINERO = [['meta', '💼 Trabajé en Amable Meta'], ['apps', '📱 Trabajé en las apps'], ['delicioso', '🍲 Trabajé en Delicioso'], ['calella', '🏢 Trabajé en C. Calella SL']];
+  const DINERO_BASE = [['meta', '💼 Trabajé en Amable Meta'], ['apps', '📱 Trabajé en las apps'], ['delicioso', '🍲 Trabajé en Delicioso'], ['calella', '🏢 Trabajé en C. Calella SL']];
+  // Botones de «dinero» personalizables (Gustavo, 4-12-2026): emoji + texto de hasta 20 caracteres; se guardan en este aparato
+  const DINERO_LS = 'gp-dinero-etiquetas';
+  let dineroEt = {};
+  try { dineroEt = JSON.parse(localStorage.getItem(DINERO_LS) || '{}') || {}; } catch (e) { dineroEt = {}; }
+  const DINERO = DINERO_BASE.map(([k, n]) => [k, dineroEt[k] || n]);
+  function guardarDineroEt(k, emo, txt) {
+    const base = DINERO_BASE.find(x => x[0] === k)[1], t = String(txt || '').trim().slice(0, 20), e = String(emo || '').trim().slice(0, 4);
+    const nuevo = t ? (e ? e + ' ' : '') + t : base;
+    const i = DINERO.findIndex(x => x[0] === k); DINERO[i] = [k, nuevo];
+    dineroEt[k] = nuevo; try { localStorage.setItem(DINERO_LS, JSON.stringify(dineroEt)); } catch (err) {}
+  }
   const diarioHecho = r => !!(r.hecho || (r.animo && (r.sapo || r.planificado)));
   const BIEN_ANTES = [['rutina_manana', 'Hice mi rutina matutina'], ['ejercicio', 'Hice ejercicio'], ['rutina_noche', 'Hice mi rutina nocturna']];   // diarios anteriores
   const ALINEADO = [['no', 'No'], ['medias', 'A medias'], ['si', 'Sí']];
   // Valor que trabaja Gustavo (18-11-2026): la conexión. Qué hizo hoy y con quién; se van acumulando
-  const CONEX_A = [['hable', 'Hablé con'], ['ayude', 'Ayudé a'], ['escuche', 'Escuché las necesidades de'], ['otro', 'Otro (escríbelo)…']];
-  const CONEX_P = [['pareja', 'mi pareja'], ['hijos', 'mis hijos'], ['padre', 'mi padre'], ['hermano', 'mi hermano'], ['amigo', 'un amigo'], ['conocido', 'un conocido'], ['otro', 'Otra persona (escríbela)…']];
+  const CONEX_A = [['hable', 'Hablé con'], ['ayude', 'Ayudé a'], ['escuche', 'Escuché las necesidades de'], ['otro', 'Texto libre…']];
+  const CONEX_P = [['pareja', 'mi pareja'], ['hijos', 'mis hijos'], ['padre', 'mi padre'], ['hermano', 'mi hermano'], ['amigo', 'un amigo'], ['conocido', 'un conocido'], ['otro', 'Texto libre…']];
   const conexTxt = x => ((x.a === 'otro' ? x.at || '' : (CONEX_A.find(y => y[0] === x.a) || [0, ''])[1]) + ' ' + (x.p === 'otro' ? x.pt || '' : (CONEX_P.find(y => y[0] === x.p) || [0, ''])[1])).trim();
   let conexUlt = { a: 'hable', p: 'pareja' };
   // Valor en práctica (Gustavo, 18-11-2026): el valor que trabaja este trimestre y su descripción; editables con el lápiz, guardados en /ajustes
@@ -1303,7 +1323,7 @@ window.CuentaAmable = (() => {
       ${area('aprendido')}
       <div class="preg">7. 💶 ¿Qué has hecho hoy en relación al dinero?</div>
       <div class="ayuda">Marca lo que corresponda o escríbelo con tus palabras.</div>
-      <div class="chips">${DINERO.map(([k, n]) => `<label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</div>
+      <div class="chips">${DINERO.map(([k, n]) => `<span class="din-wrap"><label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${esc(n)}</label><button type="button" class="din-lapiz" data-a="dinero-edit" data-k="${k}" aria-label="Cambiar el texto de este botón" title="Cambiar emoji y texto">${ICO_LAPIZ}</button></span>`).join('')}</div>
       ${area('dinero_otro', 'Otra cosa: un cobro, una venta, un gasto, una propuesta…')}
       <div class="preg">8. 🎯 Prepara tu calendario de mañana</div>
       <div class="paso-cal"><b>💲 Elige la tarea que te da dinero y ponle 💲 o 💵, al menos a una tarea de mañana</b>
@@ -1397,7 +1417,7 @@ window.CuentaAmable = (() => {
   const crecer = ta => { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
   diaCaja.addEventListener('input', e => { if (e.target.matches('textarea')) crecer(e.target); });
-  diaCaja.addEventListener('input', e => { if (e.target.closest('.diario') && !e.target.matches('.valor-in')) { leerFormDiario(); guardarDiarioLuego(); } });
+  diaCaja.addEventListener('input', e => { if (e.target.closest('.diario') && !e.target.matches('.valor-in, .din-emo, .din-txt')) { leerFormDiario(); guardarDiarioLuego(); } });
   diaCaja.addEventListener('change', e => { if (e.target.matches('.diario input[data-b], .diario input[data-din]')) { leerFormDiario(); guardarDiarioLuego(); } });
 
   // --- Pestaña «Diario» (Gustavo, 8-11-2026): diario de 5 minutos, diarios anteriores y resúmenes solo del diario ---
@@ -2212,6 +2232,18 @@ window.CuentaAmable = (() => {
     else if (accion === 'dia-generar') { generarDiarioIA(); return; }
     else if (accion === 'dia-leer') { leerDiarioIA(); return; }
     else if (accion === 'valor-edit') { editarValor(a); return; }
+    else if (accion === 'dinero-edit') {
+      const k = a.dataset.k, cur = (DINERO.find(x => x[0] === k) || [k, k])[1], sp = cur.indexOf(' ');
+      const emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
+      a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="20" value="${esc(txt)}" aria-label="Texto (máximo 20 caracteres)"><button type="button" class="din-ok" data-a="dinero-save" data-k="${k}">Guardar</button></span>`;
+      diaCaja.querySelector(`.din-ed[data-k="${k}"] .din-txt`).focus(); return;
+    }
+    else if (accion === 'dinero-save') {
+      const f = a.closest('.din-ed');
+      leerFormDiario();
+      guardarDineroEt(a.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value);
+      pintarDiario(); return;
+    }
     else if (accion === 'conex-add' || accion === 'conex-del') {
       leerFormDiario();
       const lista = Array.isArray(diarioDatos.conexion) ? diarioDatos.conexion.slice() : [];
