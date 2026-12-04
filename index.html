@@ -1085,7 +1085,7 @@ window.CuentaAmable = (() => {
   try { dineroEt = JSON.parse(localStorage.getItem(DINERO_LS) || '{}') || {}; } catch (e) { dineroEt = {}; }
   const DINERO = DINERO_BASE.map(([k, n]) => [k, dineroEt[k] || n]);
   function guardarDineroEt(k, emo, txt) {
-    const base = DINERO_BASE.find(x => x[0] === k)[1], t = String(txt || '').trim().slice(0, 20), e = String(emo || '').trim().slice(0, 4);
+    const base = DINERO_BASE.find(x => x[0] === k)[1], t = String(txt || '').trim().slice(0, 22), e = String(emo || '').trim().slice(0, 4);
     const nuevo = t ? (e ? e + ' ' : '') + t : base;
     const i = DINERO.findIndex(x => x[0] === k); DINERO[i] = [k, nuevo];
     dineroEt[k] = nuevo; try { localStorage.setItem(DINERO_LS, JSON.stringify(dineroEt)); } catch (err) {}
@@ -2248,7 +2248,7 @@ window.CuentaAmable = (() => {
       if (!a.closest('.din-wrap')) return;
       const k = a.dataset.k, cur = (DINERO.find(x => x[0] === k) || [k, k])[1], sp = cur.indexOf(' ');
       const emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
-      a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="20" value="${esc(txt)}" aria-label="Texto (máximo 20 caracteres)"></span>`;
+      a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="22" value="${esc(txt)}" aria-label="Texto (máximo 22 caracteres)"></span>`;
       diaCaja.querySelector(`.din-ed[data-k="${k}"] .din-txt`).focus(); return;
     }
     else if (accion === 'conex-add' || accion === 'conex-del') {
