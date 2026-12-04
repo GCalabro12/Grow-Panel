@@ -1339,7 +1339,7 @@ window.CuentaAmable = (() => {
       <div class="diario-fin">
         <button type="button" data-a="diario-hecho" class="btn-hecho btn-diario-hecho${r.hecho ? ' on' : ''}" aria-pressed="${r.hecho ? 'true' : 'false'}">${ICO_HECHO}${r.hecho ? 'Diario hecho' : 'Marcar el diario como hecho'}</button>
       </div>
-      ${diarioHecho(r) ? '<div class="final">🎉 ¡Muy bien! Gracias por dedicar este tiempo de reflexión.</div>' : ''}`;
+      ${diarioHecho(r) ? '<div class="final">🎉 ¡Muy bien! Gracias por dedicarte este tiempo de reflexión.</div>' : ''}`;
     cargarNumerosDiario(); marcarMics(); if (!modoVoz) ponerNotaMic();
     requestAnimationFrame(() => crecerTodo(caja));
   }
