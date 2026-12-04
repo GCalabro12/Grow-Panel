@@ -177,11 +177,11 @@ body.visor-abierto{overflow:hidden}
 .valor-q{margin:4px 0 6px;font-weight:600}
 @media (prefers-color-scheme:dark){.valor-chip{background:#2e1065;color:#ddd6fe}.valor-chip:hover{background:#3b0764}}
 .conex-fila select option[value="otro"]{font-weight:700}
-.din-wrap{display:inline-flex;align-items:center;gap:4px}
-.din-lapiz{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:4px;width:26px;height:26px}
+.din-wrap{display:inline-flex;align-items:center;gap:0}
+.din-lapiz{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:2px;margin-left:-4px;width:22px;height:22px}
 .din-lapiz svg{width:14px;height:14px}
 .din-ed{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
-.din-ed input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
+.din-ed input{display:inline-block;font:inherit;font-size:14px;padding:6px 8px;border:1px solid #d97706;border-radius:10px;background:#fffdf5;color:var(--tx)}
 .din-emo{width:56px}
 .din-txt{width:200px;max-width:100%}
 .din-ok{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border:0;border-radius:10px;background:#f59e0b;color:#1c1300;cursor:pointer}
@@ -201,7 +201,7 @@ body.visor-abierto{overflow:hidden}
 .diario .btn-diario-hecho{font-size:15.5px;padding:12px 22px;border-color:#16a34a;color:#15803d}
 .diario .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
 .diario .chips label{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer;user-select:none}
-.diario .chips input{position:absolute;opacity:0;pointer-events:none}
+.diario .chips input[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
 .diario .chips label:has(input:checked){background:#f59e0b;border-color:#d97706;color:#1c1300;font-weight:800}
 .diario .chips label:has(input:focus-visible){outline:2px solid #d97706;outline-offset:2px}
 .diario label.marca{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14.5px;cursor:pointer}
@@ -1422,6 +1422,13 @@ window.CuentaAmable = (() => {
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
   diaCaja.addEventListener('input', e => { if (e.target.matches('textarea')) crecer(e.target); });
   diaCaja.addEventListener('input', e => { if (e.target.closest('.diario') && !e.target.matches('.valor-in, .din-emo, .din-txt')) { leerFormDiario(); guardarDiarioLuego(); } });
+  // Botones de dinero (Gustavo, 4-12-2026): se edita dentro y, al salir del recuadro, queda guardado. Enter guarda; Escape cancela.
+  diaCaja.addEventListener('focusout', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; setTimeout(() => { if (f.isConnected && !f.contains(document.activeElement)) guardarDinEd(f); }, 0); });
+  diaCaja.addEventListener('keydown', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { f.dataset.cancel = '1'; e.target.blur(); } });
+  function guardarDinEd(f) {
+    if (f.dataset.cancel !== '1') { leerFormDiario(); guardarDineroEt(f.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value); }
+    pintarDiario();
+  }
   diaCaja.addEventListener('change', e => { if (e.target.matches('.diario input[data-b], .diario input[data-din]')) { leerFormDiario(); guardarDiarioLuego(); } });
 
   // --- Pestaña «Diario» (Gustavo, 8-11-2026): diario de 5 minutos, diarios anteriores y resúmenes solo del diario ---
@@ -2238,16 +2245,11 @@ window.CuentaAmable = (() => {
     else if (accion === 'valor-edit') { editarValor(a); return; }
     else if (accion === 'valor-mas') { valorDos = true; pintarValor(); const b = document.querySelector('.valor-v [data-c="v2"]'); if (b) editarValor(b); return; }
     else if (accion === 'dinero-edit') {
+      if (!a.closest('.din-wrap')) return;
       const k = a.dataset.k, cur = (DINERO.find(x => x[0] === k) || [k, k])[1], sp = cur.indexOf(' ');
       const emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
-      a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="20" value="${esc(txt)}" aria-label="Texto (máximo 20 caracteres)"><button type="button" class="din-ok" data-a="dinero-save" data-k="${k}">Guardar</button></span>`;
+      a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="20" value="${esc(txt)}" aria-label="Texto (máximo 20 caracteres)"></span>`;
       diaCaja.querySelector(`.din-ed[data-k="${k}"] .din-txt`).focus(); return;
-    }
-    else if (accion === 'dinero-save') {
-      const f = a.closest('.din-ed');
-      leerFormDiario();
-      guardarDineroEt(a.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value);
-      pintarDiario(); return;
     }
     else if (accion === 'conex-add' || accion === 'conex-del') {
       leerFormDiario();
