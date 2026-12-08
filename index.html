@@ -193,6 +193,7 @@ body.visor-abierto{overflow:hidden}
 .conex-caja{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border:2px solid #8b5cf6;border-radius:8px;background:var(--bg);color:#5b21b6;cursor:pointer}
 .conex-caja svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .conex-caja:hover svg{opacity:.35}
+.diario .animo-txt{display:block;width:100%;box-sizing:border-box;margin:8px 0 2px;font:inherit;font-size:14.5px;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
 .conex-caja.on{background:#16a34a;border-color:#15803d;color:#fff}
 .conex-caja.on svg{opacity:1}
 .conex-caja:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
@@ -1313,6 +1314,7 @@ window.CuentaAmable = (() => {
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Texto libre: cómo te sentiste, con tus palabras…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras">
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
@@ -1370,6 +1372,7 @@ window.CuentaAmable = (() => {
   function leerFormDiario() {
     const caja = diaCaja.querySelector('.diario'); if (!caja) return;
     caja.querySelectorAll('textarea[data-d]').forEach(t => { diarioDatos[t.dataset.d] = t.value; });
+    const aTxt = caja.querySelector('[data-animo-txt]'); if (aTxt) diarioDatos.animo_txt = aTxt.value.trim();   // texto libre de la pregunta 1 (v2.32)
     if ((diarioDatos.quien_soy || '').trim() === INICIO_SOY.trim()) diarioDatos.quien_soy = '';   // solo el principio: no cuenta como escrito
     const marcas = caja.querySelectorAll('input[data-b]');   // si la pregunta 2 está escondida, se conserva lo que hubiera
     const viejas = (diarioDatos.bien || []).filter(k => !BIEN.some(x => x[0] === k));   // las de antes (rutinas) no se borran
@@ -1456,7 +1459,7 @@ window.CuentaAmable = (() => {
     const p = (tit, txt) => txt ? `<p><b>${tit}</b> ${esc(txt).replace(/\n/g, '<br>')}</p>` : '';
     const bien = [...(r.bien || []).map(k => (BIEN.concat(BIEN_ANTES).find(x => x[0] === k) || [k, k])[1]), r.bien_otro].filter(Boolean).join(' · ');
     const al = r.alineado ? (ALINEADO.find(x => x[0] === r.alineado) || [0, ''])[1] : '';
-    return p('❤️ Cómo me sentí:', r.animo ? (ANIMOS.find(x => x[0] === r.animo) || [0, ''])[1] : '')
+    return p('❤️ Cómo me sentí:', [r.animo ? (ANIMOS.find(x => x[0] === r.animo) || [0, ''])[1] : '', r.animo_txt || ''].filter(Boolean).join(' · '))
       + p('👍🏽 Qué fue bien:', bien) + p('👎🏽 Qué puede mejorar:', r.mejorar) + p('🔮 Quién soy:', r.quien_soy)
       + p('🔮 Viví alineado:', al + (r.porque ? (al ? ' — ' : '') + r.porque : '')) + p('🔮 ' + (r.valor || 'Conexión') + ':', (r.conexion || []).map(conexTxt).join(' · ')) + p('🙏🏽 Agradezco:', r.agradecer)
       + p('🧠 Aprendí:', r.aprendido)
