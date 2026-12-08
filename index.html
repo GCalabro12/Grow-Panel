@@ -193,6 +193,8 @@ body.visor-abierto{overflow:hidden}
 .conex-caja{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border:2px solid #8b5cf6;border-radius:8px;background:var(--bg);color:#5b21b6;cursor:pointer}
 .conex-caja svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .conex-caja:hover svg{opacity:.35}
+.conex-caja.on{background:#16a34a;border-color:#15803d;color:#fff}
+.conex-caja.on svg{opacity:1}
 .conex-caja:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
 .conex-add{flex:none;font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border:0;border-radius:10px;background:#f59e0b;color:#1c1300;cursor:pointer}
 .conex-lista{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -1105,6 +1107,11 @@ window.CuentaAmable = (() => {
   const CONEX_P = [['pareja', 'mi pareja'], ['hijos', 'mis hijos'], ['padre', 'mi padre'], ['hermano', 'mi hermano'], ['amigo', 'un amigo'], ['conocido', 'un conocido'], ['otro', 'Texto libre…']];
   const conexTxt = x => ((x.a === 'otro' ? x.at || '' : (CONEX_A.find(y => y[0] === x.a) || [0, ''])[1]) + ' ' + (x.p === 'otro' ? x.pt || '' : (CONEX_P.find(y => y[0] === x.p) || [0, ''])[1])).trim();
   let conexUlt = { a: 'hable', p: 'pareja' };
+  // Casilla con tilde: marcada si esa práctica ya está en la lista (v2.31)
+  const conexHecha = (lista, c) => (lista || []).some(x => x.a === c.a && x.p === c.p && (c.a !== 'otro' || x.at === c.at) && (c.p !== 'otro' || x.pt === c.pt));
+  const conexDeFila = f => { const ca = f.querySelector('.conex-a').value, cp = f.querySelector('.conex-p').value;
+    const x = { a: ca, p: cp }; if (ca === 'otro') x.at = f.querySelector('.conex-a-txt').value.trim(); if (cp === 'otro') x.pt = f.querySelector('.conex-p-txt').value.trim(); return x; };
+  const pintarCajaConex = f => { const caja = f.querySelector('.conex-caja'); if (!caja) return; const on = conexHecha(diarioDatos.conexion, conexDeFila(f)); caja.classList.toggle('on', on); caja.setAttribute('aria-checked', on ? 'true' : 'false'); };
   // Valor en práctica (Gustavo, 18-11-2026): el valor que trabaja este trimestre y su descripción; editables con el lápiz, guardados en /ajustes
   const VALOR_LS = 'gp-valor-practica';
   let valorPrac = (() => { try { const j = JSON.parse(localStorage.getItem(VALOR_LS) || '{}'); return { v: String(j.v || ''), v2: String(j.v2 || '') }; } catch (e) { return { v: '', v2: '' }; } })();
@@ -1320,9 +1327,9 @@ window.CuentaAmable = (() => {
       <div class="ayuda valor-q">Mi valor para trabajar este ${trimTxtActual()} es:</div>
       <div class="valor-v">${filaValores()}</div>
       <div class="ayuda">¿Has hecho algo hoy por tu valor en práctica?</div>
-      <div class="conex-fila"><span class="conex-col"><select class="conex-a" aria-label="Qué hiciste" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_A.map(([k, n]) => `<option value="${k}"${conexUlt.a === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-a-txt" maxlength="60" placeholder="Qué hiciste…"${conexUlt.a === 'otro' ? '' : ' hidden'}></span>
-        <span class="conex-col"><select class="conex-p" aria-label="Con quién" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_P.map(([k, n]) => `<option value="${k}"${conexUlt.p === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-p-txt" maxlength="60" placeholder="Con quién…"${conexUlt.p === 'otro' ? '' : ' hidden'}></span>
-        <button type="button" class="conex-caja" data-a="conex-add" role="checkbox" aria-checked="false" aria-label="Marcar: práctica hecha" title="Marcar como práctica hecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
+      <div class="conex-fila"><span class="conex-col"><select class="conex-a" aria-label="Qué hiciste" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_A.map(([k, n]) => `<option value="${k}"${conexUlt.a === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-a-txt" maxlength="60" placeholder="Qué hiciste…" value="${esc(conexUlt.at || '')}"${conexUlt.a === 'otro' ? '' : ' hidden'}></span>
+        <span class="conex-col"><select class="conex-p" aria-label="Con quién" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_P.map(([k, n]) => `<option value="${k}"${conexUlt.p === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-p-txt" maxlength="60" placeholder="Con quién…" value="${esc(conexUlt.pt || '')}"${conexUlt.p === 'otro' ? '' : ' hidden'}></span>
+        <button type="button" class="conex-caja${conexHecha(r.conexion, conexUlt) ? ' on' : ''}" data-a="conex-add" role="checkbox" aria-checked="${conexHecha(r.conexion, conexUlt) ? 'true' : 'false'}" aria-label="Marcar: práctica hecha" title="Marcar como práctica hecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
       ${(r.conexion || []).length ? `<ul class="conex-lista">${r.conexion.map((x, i) => `<li><span>✓ ${esc(conexTxt(x))}</span><button type="button" data-a="conex-del" data-i="${i}" aria-label="Quitar" title="Quitar">×</button></li>`).join('')}</ul>` : ''}
       <div class="preg">5. 🙏🏽 ¿Algo que agradecer? <span class="reg-nota">(opcional)</span></div>
       ${area('agradecer')}
@@ -1437,6 +1444,8 @@ window.CuentaAmable = (() => {
     pintarDiario();
   }
   diaCaja.addEventListener('change', e => { if (e.target.matches('.diario input[data-b], .diario input[data-din]')) { leerFormDiario(); guardarDiarioLuego(); } });
+  diaCaja.addEventListener('change', e => { const f = e.target.closest && e.target.closest('.conex-fila'); if (f && e.target.matches('.conex-a, .conex-p')) pintarCajaConex(f); });
+  diaCaja.addEventListener('input', e => { const f = e.target.closest && e.target.closest('.conex-fila'); if (f && e.target.matches('.conex-a-txt, .conex-p-txt')) pintarCajaConex(f); });
 
   // --- Pestaña «Diario» (Gustavo, 8-11-2026): diario de 5 minutos, diarios anteriores y resúmenes solo del diario ---
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -2262,13 +2271,13 @@ window.CuentaAmable = (() => {
       leerFormDiario();
       const lista = Array.isArray(diarioDatos.conexion) ? diarioDatos.conexion.slice() : [];
       if (accion === 'conex-add') {
-        const f = a.closest('.conex-fila'), ca = f.querySelector('.conex-a').value, cp = f.querySelector('.conex-p').value;
-        const at = f.querySelector('.conex-a-txt').value.trim(), pt = f.querySelector('.conex-p-txt').value.trim();
-        if (ca === 'otro' && !at) { f.querySelector('.conex-a-txt').focus(); return; }
-        if (cp === 'otro' && !pt) { f.querySelector('.conex-p-txt').focus(); return; }
-        conexUlt = { a: ca, p: cp };
-        const x = { a: ca, p: cp }; if (ca === 'otro') x.at = at; if (cp === 'otro') x.pt = pt;
-        if (lista.length < 30) lista.push(x);
+        const f = a.closest('.conex-fila'), x = conexDeFila(f);
+        if (x.a === 'otro' && !x.at) { f.querySelector('.conex-a-txt').focus(); return; }
+        if (x.p === 'otro' && !x.pt) { f.querySelector('.conex-p-txt').focus(); return; }
+        conexUlt = { a: x.a, p: x.p, at: x.at, pt: x.pt };
+        const i = lista.findIndex(y => conexHecha([y], conexUlt));
+        if (i >= 0) lista.splice(i, 1);                       // ya estaba marcada: se desmarca
+        else if (lista.length < 30) lista.push(x);
       }
       else lista.splice(Number(a.dataset.i), 1);
       diarioDatos.conexion = lista;
