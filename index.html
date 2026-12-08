@@ -1313,7 +1313,7 @@ window.CuentaAmable = (() => {
       <div class="querido">Querido diario,</div>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
-      <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}${[['Con facilidad', '🍃'], ['Con gozo', '✨']].map(([t, e]) => `<button type="button" data-a="diario-animo-txt" data-t="${t}" class="${r.animo_txt === t ? 'on' : ''}">${e} ${t}</button>`).join('')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Texto libre: cómo te sentiste, con tus palabras…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras">
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
@@ -2285,6 +2285,11 @@ window.CuentaAmable = (() => {
       else lista.splice(Number(a.dataset.i), 1);
       diarioDatos.conexion = lista;
       if (valorPrac.v) diarioDatos.valor = valorPrac.v; if (valorPrac.v2) diarioDatos.valor2 = valorPrac.v2;
+      pintarDiario(); guardarDiarioLuego(); return;
+    }
+    else if (accion === 'diario-animo-txt') {   // «Con facilidad» / «Con gozo»: llenan el texto libre de la pregunta 1 (v2.33)
+      leerFormDiario();
+      const t = a.dataset.t; diarioDatos.animo_txt = diarioDatos.animo_txt === t ? '' : t;
       pintarDiario(); guardarDiarioLuego(); return;
     }
     else if (accion === 'diario-animo' || accion === 'diario-alineado') {
