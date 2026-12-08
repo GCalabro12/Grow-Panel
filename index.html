@@ -203,6 +203,7 @@ body.visor-abierto{overflow:hidden}
 .diario .opciones button.on{background:#f59e0b;border-color:#d97706;color:#1c1300;font-weight:800}
 .diario .diario-fin{display:flex;justify-content:center;margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--ln)}
 .diario .btn-diario-hecho{font-size:15.5px;padding:12px 22px;border-color:#16a34a;color:#15803d}
+.diario .diario-fin .btn-diario-hecho{border:2px solid #16a34a;box-shadow:0 0 0 4px #16a34a2e;font-weight:800}
 .diario .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
 .diario .chips label{border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer;user-select:none}
 .diario .chips input[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
@@ -1339,7 +1340,7 @@ window.CuentaAmable = (() => {
         <div class="ayuda">En cada una, elige «Prioridad alta (tarea estrella)»: la ⭐ se pone sola al principio.</div></div>
       <div class="cal-botones">
         <a class="btn-life" href="${LIFE_URL}" target="_blank" rel="noopener">${ICO_CAL_LINEA}Abrir Amable Life</a>
-        <button type="button" data-a="diario-planificado" class="btn-hecho${r.planificado ? ' on' : ''}" aria-pressed="${r.planificado ? 'true' : 'false'}">${ICO_HECHO}${r.planificado ? 'Hecho' : 'Marcar como hecho'}</button>
+        <button type="button" data-a="diario-planificado" class="btn-hecho${r.planificado ? ' on' : ''}" aria-pressed="${r.planificado ? 'true' : 'false'}">${ICO_HECHO}${r.planificado ? 'Punto 8 hecho' : 'Marcar el punto 8 como hecho'}</button>
       </div>
       ${r.sapo || r.otras_tareas ? '<div class="ayuda" style="margin-top:10px">Lo que escribiste aquí antes:</div>' + area('sapo', 'Mi tarea sapo de mañana…') + area('otras_tareas', 'Otras 2 tareas importantes…') : ''}
       <div class="diario-fin">
