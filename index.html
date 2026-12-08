@@ -190,6 +190,10 @@ body.visor-abierto{overflow:hidden}
 .conex-col input{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
 .conex-col input[hidden]{display:none}
 .conex-fila select{flex:1 1 auto;width:100%;min-width:0;font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
+.conex-caja{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border:2px solid #8b5cf6;border-radius:8px;background:var(--bg);color:#5b21b6;cursor:pointer}
+.conex-caja svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.conex-caja:hover svg{opacity:.35}
+.conex-caja:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
 .conex-add{flex:none;font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border:0;border-radius:10px;background:#f59e0b;color:#1c1300;cursor:pointer}
 .conex-lista{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
 .conex-lista li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--card);font-size:14px}
@@ -1317,8 +1321,8 @@ window.CuentaAmable = (() => {
       <div class="ayuda">¿Has hecho algo hoy por tu valor en práctica?</div>
       <div class="conex-fila"><span class="conex-col"><select class="conex-a" aria-label="Qué hiciste" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_A.map(([k, n]) => `<option value="${k}"${conexUlt.a === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-a-txt" maxlength="60" placeholder="Qué hiciste…"${conexUlt.a === 'otro' ? '' : ' hidden'}></span>
         <span class="conex-col"><select class="conex-p" aria-label="Con quién" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_P.map(([k, n]) => `<option value="${k}"${conexUlt.p === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-p-txt" maxlength="60" placeholder="Con quién…"${conexUlt.p === 'otro' ? '' : ' hidden'}></span>
-        <button type="button" class="conex-add" data-a="conex-add">Añadir 1</button></div>
-      ${(r.conexion || []).length ? `<ul class="conex-lista">${r.conexion.map((x, i) => `<li><span>${esc(conexTxt(x))}</span><button type="button" data-a="conex-del" data-i="${i}" aria-label="Quitar" title="Quitar">×</button></li>`).join('')}</ul>` : ''}
+        <button type="button" class="conex-caja" data-a="conex-add" role="checkbox" aria-checked="false" aria-label="Marcar: práctica hecha" title="Marcar como práctica hecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
+      ${(r.conexion || []).length ? `<ul class="conex-lista">${r.conexion.map((x, i) => `<li><span>✓ ${esc(conexTxt(x))}</span><button type="button" data-a="conex-del" data-i="${i}" aria-label="Quitar" title="Quitar">×</button></li>`).join('')}</ul>` : ''}
       <div class="preg">5. 🙏🏽 ¿Algo que agradecer? <span class="reg-nota">(opcional)</span></div>
       ${area('agradecer')}
       <div class="preg">6. 🧠 ¿Qué has aprendido? <span class="reg-nota">(opcional)</span></div>
