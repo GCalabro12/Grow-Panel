@@ -214,6 +214,8 @@ body.visor-abierto{overflow:hidden}
 .dia-v-tl{list-style:none;margin:0 12px 10px 24px;padding:0 0 0 12px;border-left:3px solid #fb923c}
 .dia-v-tl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:15px}
 .dia-v-tl li:first-child{border-top:0}
+.dia-v-tl li>span{position:relative;padding-left:18px}
+.dia-v-tl li>span::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border-radius:50%;background:#fb923c}
 .dia-v-tl em{flex:none;font-style:normal;font-weight:700;white-space:nowrap}
 .dia-v-sec>summary::-webkit-details-marker{display:none}
 .dia-v-chev{display:inline-flex;flex:none;transform:rotate(-90deg);transition:transform .15s}
