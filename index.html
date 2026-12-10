@@ -1154,6 +1154,11 @@ window.CuentaAmable = (() => {
       Object.keys(v).forEach(k => { if (/^lista_/.test(k)) usados.add(k); });
       if (hayLista || hayFF) ['tareas_hechas', 'tareas_saltadas', 'tareas_borradas', 'tareas_movidas'].forEach(k => usados.add(k));   // ya salen dentro de la lista
       if (hayFF) ['tareas_pendientes', 'tareas_flexibles_pendientes'].forEach(k => usados.add(k));   // las pendientes salen en las listas (⏳ Pendiente)
+      // Sin las listas nuevas de Life: «pendientes» = fijas (con hora) + flexibles (sin hora); se dice así en la misma fila
+      let filasPend = '';
+      if (!hayFF && v.tareas_pendientes !== undefined) { usados.add('tareas_pendientes'); usados.add('tareas_flexibles_pendientes');
+        const fx = Number(v.tareas_flexibles_pendientes), fj = Number(v.tareas_pendientes) - fx;
+        v.tareas_pendientes = Number.isFinite(fx) && fj >= 0 ? `${v.tareas_pendientes}  (${fj} fijas con hora + ${fx} flexibles sin hora)` : v.tareas_pendientes; filasPend = fila('⏳', 'Tareas pendientes', v.tareas_pendientes); }
       const filasLife = [['✅', 'Tareas completadas', 'tareas_hechas'], ['⏭️', 'Tareas saltadas', 'tareas_saltadas'], ['🗑️', 'Tareas borradas', 'tareas_borradas'],
         ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes'], ['⏳', 'Tareas flexibles pendientes', 'tareas_flexibles_pendientes']]
         .filter(([, , k]) => v[k] !== undefined && !usados.has(k)).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
@@ -1165,7 +1170,7 @@ window.CuentaAmable = (() => {
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
       let html = `<details class="dia-v-sec" open><summary>${CH}<span>📅 Amable Life · tu calendario</span></summary>`
-        + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
+        + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasPend + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
         + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
         const info = (apps || []).find(x => x.registro === a);
