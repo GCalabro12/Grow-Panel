@@ -194,6 +194,16 @@ body.visor-abierto{overflow:hidden}
 .conex-caja svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .conex-caja:hover svg{opacity:.35}
 .diario .animo-txt{display:block;width:100%;box-sizing:border-box;margin:8px 0 2px;font:inherit;font-size:14.5px;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx)}
+.diario .dia-ver{display:inline-flex;align-items:center;gap:8px;margin:6px 0 14px;padding:10px 16px;border-radius:999px;border:1.5px solid #f59e0b;background:#fff7e6;color:#7c4a03;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.dia-ventana-velo{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:3vh 3vw}
+.dia-ventana{display:flex;flex-direction:column;width:100%;max-width:1000px;height:100%;max-height:94vh;background:var(--card);color:var(--tx);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.dia-v-cab{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ln)}
+.dia-v-cab h2{flex:1;margin:0;font-size:18px}
+.dia-v-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:26px;line-height:1;cursor:pointer}
+.dia-v-cuerpo{flex:1;overflow:auto;padding:14px 18px 20px}
+.dia-v-sec{margin-bottom:18px}
+.dia-v-sec h3{margin:0 0 8px;font-size:16px}
+.dia-v-fila{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;margin-bottom:6px;font-size:15px}
 .conex-caja.on{background:#16a34a;border-color:#15803d;color:#fff}
 .conex-caja.on svg{opacity:1}
 .conex-caja:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
@@ -1083,6 +1093,41 @@ window.CuentaAmable = (() => {
   // diarioDia: 'ayer', 'hoy' o una fecha AAAA-MM-DD (al editar un diario anterior)
   let diarioDia = new Date().getHours() < 12 ? 'ayer' : 'hoy', diarioDatos = {}, diarioT = null;
   const fechaDiario = () => { if (/^\d{4}-/.test(diarioDia)) return diarioDia; const d = new Date(); if (diarioDia === 'ayer') d.setDate(d.getDate() - 1); return dia(d); };
+  const diaLargoTxt = f => { const s = new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  // «Así fue tu día» (v2.34): ventana grande con los datos de las apps de ese día, primero Amable Life
+  async function abrirDiaResumen() {
+    const f = fechaDiario();
+    const viejo = document.getElementById('dia-ventana'); if (viejo) viejo.remove();
+    const velo = document.createElement('div'); velo.id = 'dia-ventana'; velo.className = 'dia-ventana-velo';
+    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Así fue tu día · ${esc(diaLargoTxt(f))}</h2><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
+    document.body.appendChild(velo);
+    velo.addEventListener('click', e => { if (e.target === velo || e.target.closest('[data-cerrar]')) velo.remove(); });
+    const cuerpo = velo.querySelector('.dia-v-cuerpo');
+    try {
+      const [r, apps] = await Promise.all([pedir(`/registro?desde=${f}&hasta=${f}`), listaApps()]);
+      if (!r.ok) throw new Error(r.status);
+      const filas = (await r.json()).filas || [], porApp = {};
+      filas.forEach(x => { (porApp[x.app] = porApp[x.app] || {})[x.dato] = x.valor; });
+      const fila = (ico, txt, val) => `<div class="dia-v-fila"><span>${ico} ${esc(txt)}</span><b>${typeof val === 'string' ? esc(val) : num(val)}</b></div>`;
+      const v = porApp['amable-life'] || {}, usados = new Set();
+      const filasLife = [['✅', 'Tareas completadas', 'tareas_hechas'], ['⏭️', 'Tareas saltadas', 'tareas_saltadas'], ['🗑️', 'Tareas borradas', 'tareas_borradas'],
+        ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes']]
+        .filter(([, , k]) => v[k] !== undefined).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
+      if (v.tarea_focus) { usados.add('tarea_focus'); filasLife.push(fila('🎯', 'En Focus', v.tarea_focus)); }
+      const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
+      const faltan = [v.tareas_borradas === undefined ? 'las tareas borradas' : '', v.tareas_movidas === undefined ? 'las pasadas a otro día' : ''].filter(Boolean);
+      let html = `<section class="dia-v-sec"><h3>📅 Amable Life · tu calendario</h3>`
+        + (Object.keys(v).length ? filasLife.join('') + restoLife.join('') : '<p class="reg-nota">Amable Life no dejó números este día.</p>')
+        + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}, ni los nombres de las tareas.</p>` : '') + '</section>';
+      Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
+        const info = (apps || []).find(x => x.registro === a);
+        html += `<section class="dia-v-sec"><h3>${esc(info ? info.nombre : a)}</h3>`
+          + Object.entries(porApp[a]).map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</section>';
+      });
+      cuerpo.innerHTML = html;
+    } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; }
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const w = document.getElementById('dia-ventana'); if (w) w.remove(); } });
   const ANIMOS = [[1, '😣 Muy mal'], [2, '🙁 Mal'], [3, '😐 Sin nada especial'], [4, '🙂 Bien'], [5, '🤩 Espectacular']];
   // Pregunta 2 (Gustavo, 9-11-2026): lo que ayudó a sentirse bien y las apps no miden; así el resumen ve qué se repite los días buenos
   const BIEN = [['dormir', '😴 Dormí bien'], ['gente', '👥 Tiempo con personas que quiero'], ['naturaleza', '🌳 Naturaleza o aire libre'], ['logro', '🏆 Logré algo que me importa'],
@@ -1311,6 +1356,7 @@ window.CuentaAmable = (() => {
     // 9-11-2026: ya no se copia la frase de otro día; solo sale escrito «Soy una persona que » (Gustavo)
     caja.innerHTML = `
       <div class="querido">Querido diario,</div>
+      <button type="button" class="dia-ver" data-a="dia-resumen">📖 Así fue tu día · ${esc(diaLargoTxt(fechaDiario()))}</button>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}${[['Con facilidad', '🍃'], ['Con gozo', '✨']].map(([t, e]) => `<button type="button" data-a="diario-animo-txt" data-t="${t}" class="${r.animo_txt === t ? 'on' : ''}">${e} ${t}</button>`).join('')}</div>
@@ -2232,6 +2278,7 @@ window.CuentaAmable = (() => {
     }
     else if (accion === 'hist-leer') { leerHistorial(a); return; }
     else if (accion === 'dia-num') { cargarNumerosDiario(true); return; }
+    else if (accion === 'dia-resumen') { abrirDiaResumen(); return; }
     else if (accion === 'diario-hecho') {
       leerFormDiario();
       diarioDatos.hecho = diarioDatos.hecho ? undefined : true;
