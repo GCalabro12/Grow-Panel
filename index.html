@@ -203,11 +203,17 @@ body.visor-abierto{overflow:hidden}
 .dia-v-cuerpo{flex:1;overflow:auto;padding:14px 18px 20px}
 .dia-v-sec{margin-bottom:18px}
 .dia-v-sec>summary{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 12px;border-radius:10px;background:#fed7aa;color:#1c1300;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
-.dia-v-tareas{padding:10px 12px;border:1px solid var(--ln);border-radius:10px;margin-bottom:6px}
-.dia-v-tcab{display:flex;justify-content:space-between;gap:12px;font-size:15px}
-.dia-v-resu{margin:4px 0 6px;font-size:13px;color:var(--mut)}
-.dia-v-tl{list-style:none;margin:0;padding:0}
+.dia-v-sec>.dia-v-fila,.dia-v-sec>.reg-nota{margin-left:16px}
+.dia-v-sub{margin:0 0 8px 16px;border-radius:10px;background:rgba(251,146,60,.12)}
+.dia-v-sub>summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:9px 12px;font-size:15px;cursor:pointer;list-style:none}
+.dia-v-sub>summary::-webkit-details-marker{display:none}
+.dia-v-sub[open]>summary .dia-v-chev{transform:rotate(0)}
+.dia-v-sc{flex:1;min-width:120px;font-size:13px;color:var(--mut)}
+.dia-v-stot{margin-left:auto;white-space:nowrap}
+.dia-v-resu{margin:0 12px 8px;font-size:13px;color:var(--mut)}
+.dia-v-tl{list-style:none;margin:0 12px 10px 24px;padding:0 0 0 12px;border-left:3px solid #fb923c}
 .dia-v-tl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:15px}
+.dia-v-tl li:first-child{border-top:0}
 .dia-v-tl em{flex:none;font-style:normal;font-weight:700;white-space:nowrap}
 .dia-v-sec>summary::-webkit-details-marker{display:none}
 .dia-v-chev{display:inline-flex;flex:none;transform:rotate(-90deg);transition:transform .15s}
@@ -1129,18 +1135,20 @@ window.CuentaAmable = (() => {
       const nombresDe = k => typeof v[k] === 'string' ? v[k].split('\n').map(s => s.trim()).filter(Boolean) : [];
       const lHechas = nombresDe('lista_tareas_hechas'), lMovidas = nombresDe('lista_tareas_movidas'), lBorradas = nombresDe('lista_tareas_borradas');
       const lSaltadas = nombresDe('lista_tareas_saltadas').filter(n => !lMovidas.includes(n));   // una saltada que se pasó a otro día cuenta como «pasada»
-      const tareasDia = [...lHechas.map(n => [n, '✅', 'Hecha']), ...lMovidas.map(n => [n, '➡️', 'Pasada a otro día']), ...lSaltadas.map(n => [n, '⏭️', 'Saltada']), ...lBorradas.map(n => [n, '🗑️', 'Borrada'])];
+      const tareasDia = [...lHechas.map(n => [n, 'h']), ...lMovidas.map(n => [n, 'm']), ...lSaltadas.map(n => [n, 's']), ...lBorradas.map(n => [n, 'b'])];
       const hayLista = tareasDia.length > 0;
       // v2.40: si Life manda «lista_tareas_fijas» y «lista_tareas_flexibles» (una tarea por línea: «h|nombre», con h = hecha, m = pasada a otro día, s = saltada, b = borrada, p = pendiente),
       // salen dos bloques: Tareas fijas (con hora) y Tareas flexibles (sin hora), cada tarea con lo que pasó a la derecha
       const ESTADO_TAREA = { h: ['✅', 'Hecha'], m: ['➡️', 'Pasada a otro día'], s: ['⏭️', 'Saltada'], b: ['🗑️', 'Borrada'], p: ['⏳', 'Pendiente'] };
       const leerTL = k => nombresDe(k).map(l => { const m = /^([hmsbp])\|(.*)$/.exec(l); return m ? [m[2].trim(), m[1]] : [l, '']; });
       const tFijas = leerTL('lista_tareas_fijas'), tFlex = leerTL('lista_tareas_flexibles'), hayFF = tFijas.length + tFlex.length > 0;
+      const PLURAL = { h: 'hechas', m: 'pasadas a otro día', s: 'saltadas', b: 'borradas', p: 'pendientes' };
+      // v2.43: cada lista es un desplegable con fondo suave, sangrado a la derecha de la barra de la app; en la misma fila: título, recuento y total
       const bloqueTareas = (titulo, items) => {
-        const cuenta = ['h', 'm', 's', 'b', 'p'].map(c => [c, items.filter(x => x[1] === c).length]).filter(x => x[1]).map(([c, n]) => `${ESTADO_TAREA[c][0]} ${n} ${ESTADO_TAREA[c][1].toLowerCase()}`).join(' · ');
-        return `<div class="dia-v-tareas"><div class="dia-v-tcab"><b>${titulo}</b><b>Total ${items.length}</b></div>`
-          + (items.length ? `<div class="dia-v-resu">${cuenta}</div><ul class="dia-v-tl">${items.map(([n, c]) => `<li><span>${esc(n)}</span><em>${c && ESTADO_TAREA[c] ? ESTADO_TAREA[c][0] + ' ' + ESTADO_TAREA[c][1] : ''}</em></li>`).join('')}</ul>` : '<div class="dia-v-resu">Ninguna este día.</div>')
-          + '</div>'; };
+        const cuenta = ['h', 'm', 's', 'b', 'p'].map(c => [c, items.filter(x => x[1] === c).length]).filter(x => x[1]).map(([c, n]) => `${ESTADO_TAREA[c][0]} ${n} ${PLURAL[c]}`).join(' · ');
+        return `<details class="dia-v-sub" open><summary>${CH}<b class="dia-v-st">${titulo}</b><span class="dia-v-sc">${cuenta}</span><b class="dia-v-stot">Total ${items.length}</b></summary>`
+          + (items.length ? `<ul class="dia-v-tl">${items.map(([n, c]) => `<li><span>${esc(n)}</span><em>${c && ESTADO_TAREA[c] ? ESTADO_TAREA[c][0] + ' ' + ESTADO_TAREA[c][1] : ''}</em></li>`).join('')}</ul>` : '<div class="dia-v-resu">Ninguna este día.</div>')
+          + '</details>'; };
       Object.keys(v).forEach(k => { if (/^lista_/.test(k)) usados.add(k); });
       if (hayLista || hayFF) ['tareas_hechas', 'tareas_saltadas', 'tareas_borradas', 'tareas_movidas'].forEach(k => usados.add(k));   // ya salen dentro de la lista
       if (hayFF) ['tareas_pendientes', 'tareas_flexibles_pendientes'].forEach(k => usados.add(k));   // las pendientes salen en las listas (⏳ Pendiente)
@@ -1148,14 +1156,16 @@ window.CuentaAmable = (() => {
         ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes'], ['⏳', 'Tareas flexibles pendientes', 'tareas_flexibles_pendientes']]
         .filter(([, , k]) => v[k] !== undefined && !usados.has(k)).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
       if (v.tarea_focus) { usados.add('tarea_focus'); filasLife.push(fila('🎯', 'En Focus', v.tarea_focus)); }
-      const resumenTareas = [['✅', lHechas.length, 'hechas'], ['➡️', lMovidas.length, 'pasadas a otro día'], ['⏭️', lSaltadas.length, 'saltadas'], ['🗑️', lBorradas.length, 'borradas']].filter(x => x[1]).map(x => `${x[0]} ${x[1]} ${x[2]}`).join(' · ');
-      const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas', tFijas), bloqueTareas('🌿 Tareas flexibles', tFlex)] : hayLista ? [`<div class="dia-v-tareas"><div class="dia-v-tcab"><b>📋 Tareas del día</b><b>Total ${tareasDia.length}</b></div><div class="dia-v-resu">${resumenTareas}</div><ul class="dia-v-tl">${tareasDia.map(([n, i, e]) => `<li><span>${esc(n)}</span><em>${i} ${e}</em></li>`).join('')}</ul></div>`] : [];
+      const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas del día', tFijas), bloqueTareas('🌿 Tareas flexibles del día', tFlex)] : hayLista ? [bloqueTareas('📋 Tareas del día', tareasDia)] : [];
+      // Horas en agenda arriba, con aclaración de qué cuenta (lo calcula Amable Life con todo lo del calendario que tiene hora)
+      let filaHoras = '';
+      if (v.horas_agenda_hoy !== undefined) { usados.add('horas_agenda_hoy'); filaHoras = fila('🕒', 'Horas en agenda (todo lo del calendario que tiene hora: citas, tareas y hábitos; lo que se solapa cuenta una sola vez)', v.horas_agenda_hoy); }
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
       // Cada app es un bloque que se pliega: chevron a la izquierda (abajo = desplegado) y desplegados por defecto
       const CH = '<span class="dia-v-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
       let html = `<details class="dia-v-sec" open><summary>${CH}<span>📅 Amable Life · tu calendario</span></summary>`
-        + (Object.keys(v).length ? bloquesLista.join('') + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
+        + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
         + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
         const info = (apps || []).find(x => x.registro === a);
