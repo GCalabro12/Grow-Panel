@@ -1114,6 +1114,8 @@ window.CuentaAmable = (() => {
       filas.forEach(x => { (porApp[x.app] = porApp[x.app] || {})[x.dato] = x.valor; });
       const fila = (ico, txt, val) => `<div class="dia-v-fila"><span>${ico} ${esc(txt)}</span><b>${typeof val === 'string' ? esc(val) : num(val)}</b></div>`;
       const v = porApp['amable-life'] || {}, usados = new Set();
+      // Gustavo, 10-12-2026: en «Así fue tu día» no se enseñan estos datos de Amable Life (se dejan «Tareas pendientes» y «Tareas flexibles pendientes»)
+      ['areas_accion', 'bloques_con_tareas', 'bloques_total', 'eventos_hechos', 'eventos_hoy', 'tareas_fijas_pendientes', 'tareas_total'].forEach(k => usados.add(k));
       const filasLife = [['✅', 'Tareas completadas', 'tareas_hechas'], ['⏭️', 'Tareas saltadas', 'tareas_saltadas'], ['🗑️', 'Tareas borradas', 'tareas_borradas'],
         ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes']]
         .filter(([, , k]) => v[k] !== undefined).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
