@@ -202,7 +202,10 @@ body.visor-abierto{overflow:hidden}
 .dia-v-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:26px;line-height:1;cursor:pointer}
 .dia-v-cuerpo{flex:1;overflow:auto;padding:14px 18px 20px}
 .dia-v-sec{margin-bottom:18px}
-.dia-v-sec h3{margin:0 0 8px;font-size:16px}
+.dia-v-sec>summary{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
+.dia-v-sec>summary::-webkit-details-marker{display:none}
+.dia-v-chev{display:inline-flex;flex:none;transform:rotate(-90deg);transition:transform .15s}
+.dia-v-sec[open]>summary .dia-v-chev{transform:rotate(0)}
 .dia-v-lista{padding:9px 12px;border:1px solid var(--ln);border-radius:10px;margin-bottom:6px;font-size:15px}
 .dia-v-lista ul{margin:6px 0 0;padding-left:20px}
 .dia-v-lista li{margin:2px 0}
@@ -1128,13 +1131,15 @@ window.CuentaAmable = (() => {
       Object.keys(v).forEach(k => { if (/^lista_/.test(k)) usados.add(k); });
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
-      let html = `<section class="dia-v-sec"><h3>📅 Amable Life · tu calendario</h3>`
+      // Cada app es un bloque que se pliega: chevron a la izquierda (abajo = desplegado) y desplegados por defecto
+      const CH = '<span class="dia-v-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
+      let html = `<details class="dia-v-sec" open><summary>${CH}<span>📅 Amable Life · tu calendario</span></summary>`
         + (Object.keys(v).length ? filasLife.join('') + bloquesLista.join('') + restoLife.join('') : '<p class="reg-nota">Amable Life no dejó números este día.</p>')
-        + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</section>';
+        + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
         const info = (apps || []).find(x => x.registro === a);
-        html += `<section class="dia-v-sec"><h3>${esc(info ? info.nombre : a)}</h3>`
-          + Object.entries(porApp[a]).map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</section>';
+        html += `<details class="dia-v-sec" open><summary>${CH}<span>${esc(info ? info.nombre : a)}</span></summary>`
+          + Object.entries(porApp[a]).map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</details>';
       });
       cuerpo.innerHTML = html;
     } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; }
