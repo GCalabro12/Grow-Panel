@@ -1134,13 +1134,15 @@ window.CuentaAmable = (() => {
     // v2.47: «Actualizar» avisa a Amable Life (mismo navegador, por BroadcastChannel) para que mande ya sus datos; si no está abierta, no responde
     async function actualizar(btn) {
       btn.disabled = true; est.textContent = 'Pidiendo a Amable Life que mande sus tareas ahora…';
+      const antes = ultimoEnvioLife;
       let respondio = false;
       try {
         const bc = new BroadcastChannel('amable-registro');
-        respondio = await new Promise(res => { bc.onmessage = e => { if (e.data && e.data.tipo === 'registro-enviado') res(true); }; setTimeout(() => res(false), 8000); bc.postMessage({ tipo: 'pedir-registro', fecha: f }); });
+        respondio = await new Promise(res => { bc.onmessage = e => { if (e.data && e.data.tipo === 'registro-enviado') res(true); }; setTimeout(() => res(false), 12000); bc.postMessage({ tipo: 'pedir-registro', fecha: f }); });
         bc.close();
       } catch (e) { respondio = false; }
       await cargar();
+      if (ultimoEnvioLife && ultimoEnvioLife > antes) respondio = true;   // si Life mandó datos nuevos, es que respondió, aunque su aviso llegara tarde
       est.textContent = (respondio ? '' : 'Amable Life no respondió (¿está abierta en este aparato?). ') + est.textContent;
       btn.disabled = false;
     }
@@ -1167,10 +1169,11 @@ window.CuentaAmable = (() => {
       const leerTL = k => nombresDe(k).map(l => { const m = /^([hmsbp])\|(.*)$/.exec(l); return m ? [m[2].trim(), m[1]] : [l, '']; });
       const tFijas = leerTL('lista_tareas_fijas'), tFlex = leerTL('lista_tareas_flexibles'), hayFF = tFijas.length + tFlex.length > 0;
       const PLURAL = { h: 'hechas', m: 'pasadas a otro día', s: 'saltadas', b: 'borradas', p: 'pendientes' };
+      const SINGULAR = { h: 'hecha', m: 'pasada a otro día', s: 'saltada', b: 'borrada', p: 'pendiente' };
       // v2.43: cada lista es un desplegable con fondo suave, sangrado a la derecha de la barra de la app; en la misma fila: título, recuento y total
       // sinNombre = pendientes cuyo nombre Life aún no manda: solo se sabe cuántas son
       const bloqueTareas = (titulo, items, sinNombre = 0, cls = '') => {
-        const cuenta = ['h', 'm', 's', 'b', 'p'].map(c => [c, items.filter(x => x[1] === c).length + (c === 'p' ? sinNombre : 0)]).filter(x => x[1]).map(([c, n]) => `${ESTADO_TAREA[c][0]} ${n} ${PLURAL[c]}`).join(' · ');
+        const cuenta = ['h', 'm', 's', 'b', 'p'].map(c => [c, items.filter(x => x[1] === c).length + (c === 'p' ? sinNombre : 0)]).filter(x => x[1]).map(([c, n]) => `${ESTADO_TAREA[c][0]} ${n} ${n === 1 ? SINGULAR[c] : PLURAL[c]}`).join(' · ');
         const extra = sinNombre ? `<li class="dia-v-sn"><span>${sinNombre} ${sinNombre === 1 ? 'tarea sin nombre' : 'tareas sin nombre'} (Life aún no manda sus nombres)</span><em>⏳ Pendiente</em></li>` : '';
         return `<details class="dia-v-sub ${cls}" open><summary>${CH}<b class="dia-v-st">${titulo}</b><span class="dia-v-sc">${cuenta}</span><b class="dia-v-stot">Total ${items.length + sinNombre}</b></summary>`
           + (items.length || sinNombre ? `<ul class="dia-v-tl">${items.map(([n, c]) => `<li><span>${esc(n)}</span><em>${c && ESTADO_TAREA[c] ? ESTADO_TAREA[c][0] + ' ' + ESTADO_TAREA[c][1] : ''}</em></li>`).join('')}${extra}</ul>` : '<div class="dia-v-resu">Ninguna este día.</div>')
@@ -1203,6 +1206,7 @@ window.CuentaAmable = (() => {
       cuerpo.innerHTML = html;
       // Cuándo envió Amable Life por última vez (el servidor guarda la hora en UTC)
       const ult = filas.filter(x => x.app === 'amable-life' && x.enviado).map(x => x.enviado).sort().pop();
+      ultimoEnvioLife = ult || '';
       if (ult) { const d = new Date(ult.replace(' ', 'T') + 'Z'); est.textContent = isNaN(d) ? '' : `Amable Life actualizó estos datos el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; }
       else est.textContent = 'Amable Life no ha enviado datos de este día.';
     } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; } };
