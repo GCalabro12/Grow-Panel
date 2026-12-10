@@ -1128,6 +1128,8 @@ window.CuentaAmable = (() => {
       const filas = (await r.json()).filas || [], porApp = {};
       filas.forEach(x => { (porApp[x.app] = porApp[x.app] || {})[x.dato] = x.valor; });
       const fila = (ico, txt, val) => `<div class="dia-v-fila"><span>${ico} ${esc(txt)}</span><b>${typeof val === 'string' ? esc(val) : num(val)}</b></div>`;
+      // Cada app y cada lista es un bloque que se pliega: chevron a la izquierda (abajo = desplegado) y desplegados por defecto
+      const CH = '<span class="dia-v-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
       const v = porApp['amable-life'] || {}, usados = new Set();
       // Gustavo, 10-12-2026: en «Así fue tu día» no se enseñan estos datos de Amable Life (se dejan «Tareas pendientes» y «Tareas flexibles pendientes»)
       ['areas_accion', 'bloques_con_tareas', 'bloques_total', 'eventos_hechos', 'eventos_hoy', 'tareas_fijas_pendientes', 'tareas_total'].forEach(k => usados.add(k));
@@ -1162,8 +1164,6 @@ window.CuentaAmable = (() => {
       if (v.horas_agenda_hoy !== undefined) { usados.add('horas_agenda_hoy'); filaHoras = fila('🕒', 'Horas en agenda (todo lo del calendario que tiene hora: citas, tareas y hábitos; lo que se solapa cuenta una sola vez)', v.horas_agenda_hoy); }
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
-      // Cada app es un bloque que se pliega: chevron a la izquierda (abajo = desplegado) y desplegados por defecto
-      const CH = '<span class="dia-v-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
       let html = `<details class="dia-v-sec" open><summary>${CH}<span>📅 Amable Life · tu calendario</span></summary>`
         + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
         + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
