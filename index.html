@@ -1548,14 +1548,15 @@ window.CuentaAmable = (() => {
           <div class="reg-nota">Un repaso del día en 5 minutos. Se guarda solo mientras escribes. Solo lo ves tú.</div>
           <div class="diario"><div class="reg-nota">Cargando…</div></div>
           <div class="reg-nota diario-msg" style="margin:8px 0 0"></div></div></details>`
-      + `<details class="sec" data-sec="d-ant"${abierta('d-ant') ? ' open' : ''}><summary>📚 Diarios anteriores</summary><div class="sec-cuerpo">
-          <div class="dia-lista"><div class="reg-nota">Cargando…</div></div></div></details>`
-      + `<details class="sec" data-sec="d-res"${abierta('d-res') ? ' open' : ''}><summary>🔮 Resumen de tu diario</summary><div class="sec-cuerpo">
+      + `<details class="sec" data-sec="d-res"${abierta('d-res') ? ' open' : ''}><summary>🔮 Resúmenes de tus diarios</summary><div class="sec-cuerpo">
           <div class="seg periodos">${Object.entries(PERIODOS_DIARIO).map(([p, n]) => `<button type="button" data-a="dia-periodo" data-p="${p}" class="${p === dPeriodo ? 'on' : ''}${toca[p] ? ' toca' : ''}"${toca[p] ? ` title="${esc(toca[p])}"` : ''}>${n}</button>`).join('')}</div>
           <div class="ia-cuando dia-cuando"></div>
+          <div class="fila"><button class="reg-b" data-a="dia-leer">🔊 Escuchar</button></div>
           <div class="ia-caja dia-ia vacia">Cargando…</div>
-          <div class="fila"><button class="reg-b google" data-a="dia-generar">✨ Generar con IA</button><button class="reg-b" data-a="dia-leer">🔊 Escuchar</button></div>
-          <div class="reg-nota" style="margin-top:8px">Solo con lo que has escrito en tu diario, sin los números de tus apps. La IA de Google lo lee solo para escribirte tu resumen.</div></div></details>`;
+          <div class="fila"><button class="reg-b google" data-a="dia-generar">✨ Generar con IA</button></div>
+          <div class="reg-nota" style="margin-top:8px">Solo con lo que has escrito en tu diario, sin los números de tus apps. La IA de Google lo lee solo para escribirte tu resumen.</div></div></details>`
+      + `<details class="sec" data-sec="d-ant"${abierta('d-ant') ? ' open' : ''}><summary>📚 Diarios anteriores</summary><div class="sec-cuerpo">
+          <div class="dia-lista"><div class="reg-nota">Cargando…</div></div></div></details>`;
     pintarSegDiario();
     cargarDiario();
     cargarListaDiario(false);
