@@ -1394,7 +1394,7 @@ window.CuentaAmable = (() => {
     // 9-11-2026: ya no se copia la frase de otro día; solo sale escrito «Soy una persona que » (Gustavo)
     caja.innerHTML = `
       <div class="querido">Querido diario,</div>
-      <button type="button" class="dia-ver" data-a="dia-resumen">📖 Así fue tu día · ${esc(diaLargoTxt(fechaDiario()))}</button>
+      <button type="button" class="dia-ver" data-a="dia-resumen">📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(fechaDiario()))}</button>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}${[['Con facilidad', '🍃'], ['Con gozo', '✨']].map(([t, e]) => `<button type="button" data-a="diario-animo-txt" data-t="${t}" class="${r.animo_txt === t ? 'on' : ''}">${e} ${t}</button>`).join('')}</div>
