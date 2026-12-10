@@ -217,6 +217,9 @@ body.visor-abierto{overflow:hidden}
 .dia-v-tl{list-style:none;margin:0 12px 10px 24px;padding:0 0 0 12px;border-left:3px solid #fb923c}
 .dia-v-tl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--ln);font-size:15px}
 .dia-v-tl li:first-child{border-top:0}
+.dia-v-sub.flex{background:rgba(139,92,246,.14)}
+.dia-v-sub.flex .dia-v-tl{border-left-color:#8b5cf6}
+.dia-v-sub.flex .dia-v-tl li>span::before{background:#8b5cf6}
 .dia-v-tl li>span{position:relative;padding-left:18px}
 .dia-v-tl li>span::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border-radius:50%;background:#fb923c}
 .dia-v-tl em{flex:none;font-style:normal;font-weight:700;white-space:nowrap}
@@ -1166,10 +1169,10 @@ window.CuentaAmable = (() => {
       const PLURAL = { h: 'hechas', m: 'pasadas a otro día', s: 'saltadas', b: 'borradas', p: 'pendientes' };
       // v2.43: cada lista es un desplegable con fondo suave, sangrado a la derecha de la barra de la app; en la misma fila: título, recuento y total
       // sinNombre = pendientes cuyo nombre Life aún no manda: solo se sabe cuántas son
-      const bloqueTareas = (titulo, items, sinNombre = 0) => {
+      const bloqueTareas = (titulo, items, sinNombre = 0, cls = '') => {
         const cuenta = ['h', 'm', 's', 'b', 'p'].map(c => [c, items.filter(x => x[1] === c).length + (c === 'p' ? sinNombre : 0)]).filter(x => x[1]).map(([c, n]) => `${ESTADO_TAREA[c][0]} ${n} ${PLURAL[c]}`).join(' · ');
         const extra = sinNombre ? `<li class="dia-v-sn"><span>${sinNombre} ${sinNombre === 1 ? 'tarea sin nombre' : 'tareas sin nombre'} (Life aún no manda sus nombres)</span><em>⏳ Pendiente</em></li>` : '';
-        return `<details class="dia-v-sub" open><summary>${CH}<b class="dia-v-st">${titulo}</b><span class="dia-v-sc">${cuenta}</span><b class="dia-v-stot">Total ${items.length + sinNombre}</b></summary>`
+        return `<details class="dia-v-sub ${cls}" open><summary>${CH}<b class="dia-v-st">${titulo}</b><span class="dia-v-sc">${cuenta}</span><b class="dia-v-stot">Total ${items.length + sinNombre}</b></summary>`
           + (items.length || sinNombre ? `<ul class="dia-v-tl">${items.map(([n, c]) => `<li><span>${esc(n)}</span><em>${c && ESTADO_TAREA[c] ? ESTADO_TAREA[c][0] + ' ' + ESTADO_TAREA[c][1] : ''}</em></li>`).join('')}${extra}</ul>` : '<div class="dia-v-resu">Ninguna este día.</div>')
           + '</details>'; };
       Object.keys(v).forEach(k => { if (/^lista_/.test(k)) usados.add(k); });
@@ -1183,7 +1186,7 @@ window.CuentaAmable = (() => {
         ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes'], ['⏳', 'Tareas flexibles pendientes', 'tareas_flexibles_pendientes']]
         .filter(([, , k]) => v[k] !== undefined && !usados.has(k)).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
       if (v.tarea_focus) { usados.add('tarea_focus'); filasLife.push(fila('🎯', 'En Focus', v.tarea_focus)); }
-      const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas del día', tFijas), bloqueTareas('🌿 Tareas flexibles del día', tFlex)] : (hayLista || pendFijas || pendFlex) ? [bloqueTareas('📌 Tareas fijas del día', tareasDia, pendFijas), bloqueTareas('🌿 Tareas flexibles del día', [], pendFlex)] : [];
+      const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas del día', tFijas), bloqueTareas('🌿 Tareas flexibles del día', tFlex, 0, 'flex')] : (hayLista || pendFijas || pendFlex) ? [bloqueTareas('📌 Tareas fijas del día', tareasDia, pendFijas), bloqueTareas('🌿 Tareas flexibles del día', [], pendFlex, 'flex')] : [];
       // Horas en agenda arriba, con aclaración de qué cuenta (lo calcula Amable Life con todo lo del calendario que tiene hora)
       let filaHoras = '';
       if (v.horas_agenda_hoy !== undefined) { usados.add('horas_agenda_hoy'); filaHoras = fila('🕒', 'Horas en agenda (todo lo del calendario que tiene hora: citas, tareas y hábitos; lo que se solapa cuenta una sola vez)', v.horas_agenda_hoy); }
