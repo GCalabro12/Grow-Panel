@@ -1112,7 +1112,7 @@ window.CuentaAmable = (() => {
     const f = fechaDiario();
     const viejo = document.getElementById('dia-ventana'); if (viejo) viejo.remove();
     const velo = document.createElement('div'); velo.id = 'dia-ventana'; velo.className = 'dia-ventana-velo';
-    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Así fue tu día · ${esc(diaLargoTxt(f))}</h2><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
+    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(f))}</h2><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
     document.body.appendChild(velo);
     velo.addEventListener('click', e => { if (e.target === velo || e.target.closest('[data-cerrar]')) velo.remove(); });
     const cuerpo = velo.querySelector('.dia-v-cuerpo');
