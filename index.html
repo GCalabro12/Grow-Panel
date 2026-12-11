@@ -178,6 +178,10 @@ body.visor-abierto{overflow:hidden}
 @media (prefers-color-scheme:dark){.valor-chip{background:#2e1065;color:#ddd6fe}.valor-chip:hover{background:#3b0764}}
 .conex-fila select option[value="otro"]{font-weight:700}
 .din-wrap{display:inline-flex;align-items:center;gap:0}
+.sug-wrap{position:relative;display:inline-flex}
+.diario .sug-lapiz,.diario .opciones button.sug-lapiz{position:absolute;right:-3px;bottom:-6px;width:20px;height:20px;padding:3px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0}
+.sug-lapiz svg{width:12px;height:12px}
+.diario .sug-mas,.diario .opciones button.sug-mas{border:1px dashed #d97706;background:transparent;color:var(--tx);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer}
 .din-lapiz{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:2px;margin-left:-4px;width:22px;height:22px}
 .din-lapiz svg{width:14px;height:14px}
 .din-ed{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -1230,6 +1234,36 @@ window.CuentaAmable = (() => {
     const i = DINERO.findIndex(x => x[0] === k); DINERO[i] = [k, nuevo];
     dineroEt[k] = nuevo; try { localStorage.setItem(DINERO_LS, JSON.stringify(dineroEt)); } catch (err) {}
   }
+  // v2.51 (Gustavo, 11-12-2026): preguntas 1, 2 y 7: botón «+ Más» para añadir sugerencias propias y lápiz en cada una para editarla; se guardan en este aparato.
+  // v2.51 también quita la línea «Estas son las tareas del día». En 2 y 7 las propias se marcan escribiendo su texto en el hueco libre de esa pregunta (así no hace falta tocar el servidor).
+  const SUG_LS = 'gp-sugerencias';
+  let sug = { animo: { ed: {}, extra: [] }, bien: { ed: {}, extra: [] }, dinero: { extra: [] } };
+  try { const j = JSON.parse(localStorage.getItem(SUG_LS) || '{}') || {};
+    ['animo', 'bien', 'dinero'].forEach(g => { if (j[g] && typeof j[g] === 'object') { if (j[g].ed && typeof j[g].ed === 'object') sug[g].ed = j[g].ed; if (Array.isArray(j[g].extra)) sug[g].extra = j[g].extra.filter(x => x && x.id && typeof x.l === 'string').slice(0, 12); } }); } catch (e) {}
+  sug.dinero.ed = dineroEt;   // los botones de dinero ya editados siguen igual
+  const guardarSugLS = () => { try { localStorage.setItem(SUG_LS, JSON.stringify({ animo: sug.animo, bien: sug.bien, dinero: { extra: sug.dinero.extra } })); } catch (e) {} };
+  const sugEt = (g, k, base) => (sug[g].ed && sug[g].ed[k]) || base;
+  const ANIMO_TXT_BASE = [['f', '🍃 Con facilidad'], ['g', '✨ Con gozo']];
+  const sugAnimoTxt = () => ANIMO_TXT_BASE.map(([k, n]) => [k, sugEt('animo', k, n), false]).concat(sug.animo.extra.map(x => [x.id, x.l, true]));
+  const quitaEmoji = l => String(l).replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  function sugEtActual(g, k) {
+    const ex = sug[g].extra.find(x => x.id === k); if (ex) return ex.l;
+    const base = (g === 'animo' ? ANIMOS.concat(ANIMO_TXT_BASE) : g === 'bien' ? BIEN : DINERO).find(x => String(x[0]) === String(k));
+    return sugEt(g, k, base ? base[1] : '');
+  }
+  function guardarSug(g, k, emo, txt, esNuevo) {
+    const t = String(txt || '').trim().slice(0, 22), e = String(emo || '').trim().slice(0, 4), et = t ? (e ? e + ' ' : '') + t : '';
+    if (esNuevo) { if (et && sug[g].extra.length < 12) sug[g].extra.push({ id: 'x' + Date.now().toString(36), l: et }); }
+    else if (sug[g].extra.some(x => x.id === k)) { if (et) sug[g].extra.find(x => x.id === k).l = et; else sug[g].extra = sug[g].extra.filter(x => x.id !== k); }
+    else if (g === 'dinero') { guardarDineroEt(k, emo, txt); return; }
+    else { if (et) sug[g].ed[k] = et; else delete sug[g].ed[k]; }
+    guardarSugLS();
+  }
+  const sugWrap = (g, k, cuerpo) => `<span class="sug-wrap">${cuerpo}<button type="button" class="sug-lapiz" data-a="sug-edit" data-g="${g}" data-k="${esc(k)}" aria-label="Editar esta sugerencia" title="Editar">${ICO_LAPIZ}</button></span>`;
+  const sugMas = g => `<button type="button" class="sug-mas" data-a="sug-add" data-g="${g}" aria-label="Añadir una sugerencia" title="Añadir una sugerencia">＋ Más</button>`;
+  const enTexto = (area, l) => String(diarioDatos[area] || '').split(',').map(s => s.trim()).includes(l);
+  const sugEditor = (g, k, cur, nuevo) => { const sp = cur.indexOf(' '), emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
+    return `<span class="din-ed" data-g="${g}" data-k="${esc(k)}"${nuevo ? ' data-new="1"' : ''}><input class="din-emo" maxlength="4" value="${esc(emo)}" placeholder="🙂" aria-label="Emoji"><input class="din-txt" maxlength="22" value="${esc(txt)}" placeholder="Texto" aria-label="Texto (máximo 22 caracteres)"></span>`; };
   const diarioHecho = r => !!(r.hecho || (r.animo && (r.sapo || r.planificado)));
   const BIEN_ANTES = [['rutina_manana', 'Hice mi rutina matutina'], ['ejercicio', 'Hice ejercicio'], ['rutina_noche', 'Hice mi rutina nocturna']];   // diarios anteriores
   const ALINEADO = [['no', 'No'], ['medias', 'A medias'], ['si', 'Sí']];
@@ -1444,14 +1478,14 @@ window.CuentaAmable = (() => {
       <button type="button" class="dia-ver" data-a="dia-resumen">📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(fechaDiario()))}</button>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
-      <div class="opciones">${ANIMOS.map(([v, n]) => `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${n}</button>`).join('')}${[['Con facilidad', '🍃'], ['Con gozo', '✨']].map(([t, e]) => `<button type="button" data-a="diario-animo-txt" data-t="${t}" class="${r.animo_txt === t ? 'on' : ''}">${e} ${t}</button>`).join('')}</div>
+      <div class="opciones">${ANIMOS.map(([v, n]) => sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)).join('')}${sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return sugWrap('animo', k, `<button type="button" data-a="diario-animo-txt" data-t="${esc(t)}" class="${r.animo_txt === t ? 'on' : ''}">${esc(l)}</button>`); }).join('')}${sugMas('animo')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Texto libre: cómo te sentiste, con tus palabras…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras">
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
         : '<div class="preg2">¿Qué te ayudó a sentirte así?</div>'
-          + '<div class="dia-num-fila">Estas son las tareas del día: <span class="dia-num"></span></div>'
-          + '<div class="chips">' + BIEN.map(([k, n]) => `<label><input type="checkbox" data-b="${k}"${bien.includes(k) ? ' checked' : ''}>${n}</label>`).join('') + '</div>'
+          + '<div class="chips">' + BIEN.map(([k, n]) => sugWrap('bien', k, `<label><input type="checkbox" data-b="${k}"${bien.includes(k) ? ' checked' : ''}>${esc(sugEt('bien', k, n))}</label>`)).join('')
+            + sug.bien.extra.map(x => sugWrap('bien', x.id, `<label><input type="checkbox" data-xt="bien_otro" data-xl="${esc(x.l)}"${enTexto('bien_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)).join('') + sugMas('bien') + '</div>'
           + area('bien_otro', 'Otra cosa que fue bien…')}
       <div class="preg">3. 👎🏽 ¿Qué no ha ido tan bien y puede mejorar?</div>
       ${area('mejorar')}
@@ -1471,7 +1505,7 @@ window.CuentaAmable = (() => {
       ${area('aprendido')}
       <div class="preg">7. 💶 ¿Qué has hecho hoy en relación al dinero?</div>
       <div class="ayuda">Marca lo que corresponda o escríbelo con tus palabras.</div>
-      <div class="chips">${DINERO.map(([k, n]) => `<span class="din-wrap"><label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${esc(n)}</label><button type="button" class="din-lapiz" data-a="dinero-edit" data-k="${k}" aria-label="Cambiar el texto de este botón" title="Cambiar emoji y texto">${ICO_LAPIZ}</button></span>`).join('')}</div>
+      <div class="chips">${DINERO.map(([k, n]) => sugWrap('dinero', k, `<label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${esc(n)}</label>`)).join('')}${sug.dinero.extra.map(x => sugWrap('dinero', x.id, `<label><input type="checkbox" data-xt="dinero_otro" data-xl="${esc(x.l)}"${enTexto('dinero_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)).join('')}${sugMas('dinero')}</div>
       ${area('dinero_otro', 'Otra cosa: un cobro, una venta, un gasto, una propuesta…')}
       <div class="preg">8. 🎯 Prepara tu calendario de mañana</div>
       <div class="paso-cal"><b>💲 Elige la tarea que te da dinero y ponle 💲 o 💵, al menos a una tarea de mañana</b>
@@ -1574,9 +1608,17 @@ window.CuentaAmable = (() => {
   diaCaja.addEventListener('focusout', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; setTimeout(() => { if (f.isConnected && !f.contains(document.activeElement)) guardarDinEd(f); }, 0); });
   diaCaja.addEventListener('keydown', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { f.dataset.cancel = '1'; e.target.blur(); } });
   function guardarDinEd(f) {
-    if (f.dataset.cancel !== '1') { leerFormDiario(); guardarDineroEt(f.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value); }
+    if (f.dataset.cancel !== '1') { leerFormDiario(); guardarSug(f.dataset.g || 'dinero', f.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value, f.dataset.new === '1'); }
     pintarDiario();
   }
+  // Sugerencias propias de las preguntas 2 y 7: al marcarlas, su texto entra (o sale) del hueco libre de esa pregunta
+  diaCaja.addEventListener('change', e => {
+    const x = e.target; if (!(x.matches && x.matches('.diario input[data-xt]'))) return;
+    const ta = diaCaja.querySelector(`.diario textarea[data-d="${x.dataset.xt}"]`); if (!ta) return;
+    const l = x.dataset.xl, t = ta.value.split(',').map(s => s.trim()).filter(Boolean).filter(s => s !== l);
+    if (x.checked) t.push(l);
+    ta.value = t.join(', '); crecer(ta); leerFormDiario(); guardarDiarioLuego();
+  });
   diaCaja.addEventListener('change', e => { if (e.target.matches('.diario input[data-b], .diario input[data-din]')) { leerFormDiario(); guardarDiarioLuego(); } });
   diaCaja.addEventListener('change', e => { const f = e.target.closest && e.target.closest('.conex-fila'); if (f && e.target.matches('.conex-a, .conex-p')) pintarCajaConex(f); });
   diaCaja.addEventListener('input', e => { const f = e.target.closest && e.target.closest('.conex-fila'); if (f && e.target.matches('.conex-a-txt, .conex-p-txt')) pintarCajaConex(f); });
@@ -2396,6 +2438,17 @@ window.CuentaAmable = (() => {
     else if (accion === 'dia-leer') { leerDiarioIA(); return; }
     else if (accion === 'valor-edit') { editarValor(a); return; }
     else if (accion === 'valor-mas') { valorDos = true; pintarValor(); const b = document.querySelector('.valor-v [data-c="v2"]'); if (b) editarValor(b); return; }
+    else if (accion === 'sug-edit') {   // lápiz de una sugerencia (preguntas 1, 2 y 7)
+      const w = a.closest('.sug-wrap'); if (!w) return;
+      leerFormDiario();
+      w.outerHTML = sugEditor(a.dataset.g, a.dataset.k, sugEtActual(a.dataset.g, a.dataset.k), false);
+      const ed = diaCaja.querySelector(`.din-ed[data-g="${a.dataset.g}"][data-k="${CSS.escape(a.dataset.k)}"] .din-txt`); if (ed) ed.focus(); return;
+    }
+    else if (accion === 'sug-add') {   // «+ Más»: una sugerencia nueva
+      leerFormDiario();
+      a.insertAdjacentHTML('beforebegin', sugEditor(a.dataset.g, '', '', true));
+      const ed = a.parentElement.querySelector('.din-ed[data-new="1"] .din-txt'); if (ed) ed.focus(); return;
+    }
     else if (accion === 'dinero-edit') {
       if (!a.closest('.din-wrap')) return;
       const k = a.dataset.k, cur = (DINERO.find(x => x[0] === k) || [k, k])[1], sp = cur.indexOf(' ');
