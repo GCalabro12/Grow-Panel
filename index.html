@@ -180,11 +180,11 @@ body.visor-abierto{overflow:hidden}
 .din-wrap{display:inline-flex;align-items:center;gap:0}
 .sug-wrap{position:relative;display:inline-flex}
 .cont-txt{display:block;text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
-.per-cajas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
-.per-caja{display:flex;flex-direction:column;align-items:flex-start;min-width:150px;max-width:100%;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:#fffdf5;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
-.per-caja b{font-size:14px}
-.per-caja span{font-size:12.5px;color:var(--mut);margin-top:2px}
-.per-caja.on{border:2px solid #f59e0b;background:#fef3c7}
+.per-lineas{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.per-linea{display:flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid var(--ln);border-radius:10px;background:#fffdf5;cursor:text}
+.per-linea b{flex:none;min-width:84px;font-size:14px}
+.per-input{flex:1;min-width:0;border:none;background:transparent;font:inherit;font-size:14.5px;color:var(--tx);outline:none;padding:4px 0}
+.per-linea.on{border:2px solid #f59e0b;background:#fef3c7}
 .ord-asa{display:inline-flex;align-items:center;flex:none;color:var(--mut);cursor:grab;padding:0 2px 0 0;margin-right:1px;touch-action:none;user-select:none}
 .sug-wrap.arrastrando{opacity:.55}
 .cont-txt.lleno{color:#b91c1c;font-weight:700}
@@ -1503,11 +1503,10 @@ window.CuentaAmable = (() => {
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="preg">1. ❤️ ¿Cómo te sentiste?</div>
       <div class="ayuda">En general, ¿cómo fue el día?</div>
-      <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}</div>
+      <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${perAct}" data-t="${esc(t)}" class="${(r['animo_' + perAct] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Escribe un sentimiento corto…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras"><span class="cont-txt" data-cont-animo>${[...(r.animo_txt || '')].length} / 60</span>
-      <div class="opciones">${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${perAct}" data-t="${esc(t)}" class="${(r['animo_' + perAct] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
-      <div class="ayuda">Elige una parte del día y marca cómo te sentiste en ella:</div>
-      <div class="per-cajas">${PER.map(([p, n]) => `<button type="button" class="per-caja${perAct === p ? ' on' : ''}" data-a="diario-persel" data-p="${p}"><b>${n}</b><span>${esc((r['animo_' + p] || []).join(', ') || 'Sin marcar')}</span></button>`).join('')}</div>
+      <div class="ayuda">Marca arriba los sentimientos y, en cada línea, pulsa la parte del día a la que van:</div>
+      <div class="per-lineas">${PER.map(([p, n]) => `<label class="per-linea${perAct === p ? ' on' : ''}" data-per-l="${p}"><b>${n}</b><input type="text" class="per-input" data-per="${p}" maxlength="300" placeholder="Elige arriba o escribe aquí…" value="${esc((r['animo_' + p] || []).join(', '))}"></label>`).join('')}</div>
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
@@ -1626,9 +1625,19 @@ window.CuentaAmable = (() => {
       finally { diarioPendiente = false; }
     }, 1200);
   }
+  // v2.57: las tres líneas de mañana, tarde y noche. Al entrar en una, los sentimientos de arriba se copian ahí.
+  const refrescaPer = () => {
+    diaCaja.querySelectorAll('[data-a="diario-per"]').forEach(b => { b.dataset.p = perAct; b.classList.toggle('on', (diarioDatos['animo_' + perAct] || []).includes(b.dataset.t)); });
+    diaCaja.querySelectorAll('.per-linea').forEach(l => l.classList.toggle('on', l.dataset.perL === perAct));
+    diaCaja.querySelectorAll('.per-input').forEach(i => { if (document.activeElement !== i) i.value = (diarioDatos['animo_' + i.dataset.per] || []).join(', '); });
+  };
   diaCaja.addEventListener('focusin', e => {
     const t = e.target; if (t.matches && t.matches('textarea[data-d="quien_soy"]') && t.value === INICIO_SOY) setTimeout(() => { const n = t.value.length; t.setSelectionRange(n, n); }, 0);
+    if (t.matches && t.matches('.per-input')) { perAct = t.dataset.per; refrescaPer(); }
   });
+  diaCaja.addEventListener('change', e => { if (e.target.matches && e.target.matches('.per-input')) {
+    const p = e.target.dataset.per; diarioDatos['animo_' + p] = e.target.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 12);
+    guardarDiarioLuego(); refrescaPer(); } });
   const crecer = ta => { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
   diaCaja.addEventListener('input', e => { if (e.target.matches('.animo-txt')) { const c = diaCaja.querySelector('[data-cont-animo]'); if (c) c.textContent = [...e.target.value].length + ' / 60'; }
