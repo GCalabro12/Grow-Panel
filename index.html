@@ -713,7 +713,7 @@ window.CuentaAmable = (() => {
     'amable-sleep:horas_sueno': 'horas de sueño', 'amable-sleep:puntuacion': 'puntuación de la noche (0-100)',
     'amable-sleep:minutos_ronquido': 'minutos roncando', 'amable-sleep:ronquidos': 'grabaciones de ronquido' };
   const nombreDato = (k, app) => { const n = NOMBRES_APP[app + ':' + k] || NOMBRES[k] || k.replace(/_/g, ' '); return n.charAt(0).toUpperCase() + n.slice(1); };
-  const num = v => Number(v).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  const num = v => Number(v).toLocaleString('es-ES', { maximumFractionDigits: 1, useGrouping: 'always' });   // 6.335, no 6335
   let estado = { modo: '', mostrar: false };
   miClave();   // la clave se crea sola la primera vez (nunca se cambia una que ya existe)
 
@@ -1233,8 +1233,12 @@ window.CuentaAmable = (() => {
       html += '<div class="dia-v-otras">';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
         const info = (apps || []).find(x => x.registro === a);
+        // v2.64 (Gustavo): primero lo de hoy y al final lo que abarca más tiempo; la concentración, la última y solo si se ha usado
+        const lejos = k => k === 'minutos_concentracion' ? 9 : /^minutos/.test(k) ? 0 : /^(sesiones|practicas_hoy)$/.test(k) ? 1 : k === 'ultima_sesion' ? 3 : /^racha/.test(k) ? 4 : /semana/.test(k) ? 5 : /^dias_|_total$/.test(k) ? 6 : 2;
+        const datos = Object.entries(porApp[a]).filter(([k, val]) => !(k === 'minutos_concentracion' && !(Number(val) > 0))).sort((x, y) => lejos(x[0]) - lejos(y[0]));
+        if (!datos.length) return;
         html += `<details class="dia-v-sec" open><summary>${CH}${logoApp(info)}<span>${esc(info ? info.nombre : a)}</span></summary>`
-          + Object.entries(porApp[a]).map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</details>';
+          + datos.map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</details>';
       });
       cuerpo.innerHTML = html + '</div>';
       // Cuándo envió Amable Life por última vez (el servidor guarda la hora en UTC)
