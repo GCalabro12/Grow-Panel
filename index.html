@@ -214,6 +214,9 @@ body.visor-abierto{overflow:hidden}
 .dia-v-act{flex:none;padding:7px 12px;border:1px solid #fb923c;border-radius:999px;background:#fed7aa;color:#1c1300;font-weight:700;font-size:14px;cursor:pointer}
 .dia-v-act:disabled{opacity:.6;cursor:wait}
 .dia-v-est{padding:6px 18px 0;margin:0}
+.dia-v-der{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.dia-v-anim{min-height:17px;width:7.6em;text-align:left;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#ea580c}
+.dia-v-anim.fin{width:auto;text-align:right}
 .dia-v-sec{margin-bottom:18px}
 .dia-v-sec>summary{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 12px;border-radius:10px;background:#fed7aa;color:#1c1300;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
 .dia-v-sec>.dia-v-fila,.dia-v-sec>.reg-nota{margin-left:16px}
@@ -1136,14 +1139,20 @@ window.CuentaAmable = (() => {
     const f = fechaDiario();
     const viejo = document.getElementById('dia-ventana'); if (viejo) viejo.remove();
     const velo = document.createElement('div'); velo.id = 'dia-ventana'; velo.className = 'dia-ventana-velo';
-    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(f))}</h2><button type="button" class="dia-v-act" data-actualizar="1" title="Pide a Amable Life que mande ya sus tareas">🔄 Actualizar</button><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-est reg-nota"></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
+    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(f))}</h2><div class="dia-v-der"><button type="button" class="dia-v-act" data-actualizar="1" title="Pide a Amable Life que mande ya sus tareas">🔄 Actualizar</button><span class="dia-v-anim" role="status"></span></div><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-est reg-nota"></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
     document.body.appendChild(velo);
     velo.addEventListener('click', e => { if (e.target === velo || e.target.closest('[data-cerrar]')) velo.remove(); else if (e.target.closest('[data-actualizar]')) actualizar(e.target.closest('[data-actualizar]')); });
     const cuerpo = velo.querySelector('.dia-v-cuerpo'), est = velo.querySelector('.dia-v-est');
     let ultimoEnvioLife = '';
     // v2.47: «Actualizar» avisa a Amable Life (mismo navegador, por BroadcastChannel) para que mande ya sus datos; si no está abierta, no responde
     async function actualizar(btn) {
-      btn.disabled = true; est.textContent = 'Pidiendo a Amable Life que mande sus tareas ahora…';
+      btn.disabled = true; est.textContent = '';
+      // v2.61: debajo del botón se va escribiendo «Actualizando» letra a letra, en bucle, hasta que termina
+      const anim = velo.querySelector('.dia-v-anim'), palabra = 'Actualizando…';
+      let n = 0;
+      anim.className = 'dia-v-anim'; anim.textContent = '';
+      const reloj = setInterval(() => { n = n >= palabra.length + 3 ? 1 : n + 1; anim.textContent = palabra.slice(0, n); }, 90);
+      const unaVuelta = new Promise(res => setTimeout(res, 90 * (palabra.length + 3)));   // que se vea escrita entera al menos una vez
       const antes = ultimoEnvioLife;
       let respondio = false;
       try {
@@ -1151,9 +1160,11 @@ window.CuentaAmable = (() => {
         respondio = await new Promise(res => { bc.onmessage = e => { if (e.data && e.data.tipo === 'registro-enviado') res(true); }; setTimeout(() => res(false), 12000); bc.postMessage({ tipo: 'pedir-registro', fecha: f }); });
         bc.close();
       } catch (e) { respondio = false; }
-      await cargar();
+      const leido = await cargar();
+      await unaVuelta; clearInterval(reloj);
       if (ultimoEnvioLife && ultimoEnvioLife > antes) respondio = true;   // si Life mandó datos nuevos, es que respondió, aunque su aviso llegara tarde
       est.textContent = (respondio ? '' : 'Amable Life no respondió (¿está abierta en este aparato?). ') + est.textContent;
+      anim.className = 'dia-v-anim fin'; anim.textContent = leido && respondio ? '✅ Actualizado' : '⚠️ No se pudo actualizar';
       btn.disabled = false;
     }
     const cargar = async () => { try {
@@ -1219,7 +1230,8 @@ window.CuentaAmable = (() => {
       ultimoEnvioLife = ult || '';
       if (ult) { const d = new Date(ult.replace(' ', 'T') + 'Z'); est.textContent = isNaN(d) ? '' : `Amable Life actualizó estos datos el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; }
       else est.textContent = 'Amable Life no ha enviado datos de este día.';
-    } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; } };
+      return true;
+    } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; return false; } };
     await cargar();
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const w = document.getElementById('dia-ventana'); if (w) w.remove(); } });
