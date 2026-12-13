@@ -219,6 +219,8 @@ body.visor-abierto{overflow:hidden}
 .dia-v-anim{min-height:17px;width:7.6em;text-align:left;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#ea580c}
 .dia-v-anim.fin{width:auto;text-align:right}
 .dia-v-sec{margin-bottom:18px}
+.dia-v-logo{flex:none;width:26px;height:26px;border-radius:7px;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+@media (min-width:760px){.dia-v-otras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}}
 .dia-v-sec>summary{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 12px;border-radius:10px;background:#fed7aa;color:#1c1300;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
 .dia-v-sec>.dia-v-fila,.dia-v-sec>.reg-nota{margin-left:16px}
 .dia-v-sub{margin:0 0 8px 16px;border-radius:10px;background:rgba(251,146,60,.12)}
@@ -731,7 +733,7 @@ window.CuentaAmable = (() => {
     try {
       const reg = await (await fetch('apps.json?t=' + Date.now(), { cache: 'no-store' })).json();
       return (reg.apps || []).map(a => ({ id: a.id, registro: a.registro || '', nombre: a.nombre, url: a.url || '', oculta: !!a.oculta, activo: !!a.registro_activo,
-        icono: a.icono || '', color: a.color || '', acento: a.acento || '' }));
+        icono: a.icono || '', emoji: a.emoji || '', color: a.color || '', acento: a.acento || '' }));
     } catch (e) { return []; }
   }
 
@@ -1222,15 +1224,19 @@ window.CuentaAmable = (() => {
       if (v.horas_agenda_hoy !== undefined) { usados.add('horas_agenda_hoy'); filaHoras = fila('🕒', 'Horas en agenda (todo lo del calendario que tiene hora: citas, tareas y hábitos; lo que se solapa cuenta una sola vez)', v.horas_agenda_hoy); }
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
-      let html = `<details class="dia-v-sec" open><summary>${CH}<span>📅 Amable Life · tu calendario</span></summary>`
+      // v2.63 (Gustavo): el logo de cada app entre el triángulo y el nombre
+      const logoApp = info => info && /^https:\/\//.test(info.icono || '') ? `<img class="dia-v-logo" src="${esc(info.icono)}" alt="">` : `<span class="dia-v-logo">${esc((info && info.emoji) || '📱')}</span>`;
+      let html = `<details class="dia-v-sec" open><summary>${CH}${logoApp((apps || []).find(x => x.registro === 'amable-life'))}<span>Amable Life · tu calendario</span></summary>`
         + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasPend + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
         + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
+      // v2.63: las demás apps, en dos columnas si la pantalla es ancha
+      html += '<div class="dia-v-otras">';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
         const info = (apps || []).find(x => x.registro === a);
-        html += `<details class="dia-v-sec" open><summary>${CH}<span>${esc(info ? info.nombre : a)}</span></summary>`
+        html += `<details class="dia-v-sec" open><summary>${CH}${logoApp(info)}<span>${esc(info ? info.nombre : a)}</span></summary>`
           + Object.entries(porApp[a]).map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</details>';
       });
-      cuerpo.innerHTML = html;
+      cuerpo.innerHTML = html + '</div>';
       // Cuándo envió Amable Life por última vez (el servidor guarda la hora en UTC)
       const ult = filas.filter(x => x.app === 'amable-life' && x.enviado).map(x => x.enviado).sort().pop();
       ultimoEnvioLife = ult || '';
