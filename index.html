@@ -179,6 +179,8 @@ body.visor-abierto{overflow:hidden}
 .conex-fila select option[value="otro"]{font-weight:700}
 .din-wrap{display:inline-flex;align-items:center;gap:0}
 .sug-wrap{position:relative;display:inline-flex}
+.cont-txt{display:block;text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
+.cont-txt.lleno{color:#b91c1c;font-weight:700}
 .diario .sug-lapiz,.diario .opciones button.sug-lapiz{position:absolute;right:-3px;bottom:-6px;width:20px;height:20px;padding:3px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0}
 .sug-lapiz svg{width:12px;height:12px}
 .diario .sug-mas,.diario .opciones button.sug-mas{border:1px dashed #d97706;background:transparent;color:var(--tx);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer}
@@ -1301,8 +1303,12 @@ window.CuentaAmable = (() => {
   const APARATO = ES_MOVIL ? 'móvil' : 'ordenador';
   let modoVoz = SR && !navigator.brave && (ES_MOVIL || !PUEDE_GRABAR) ? 'directo' : (PUEDE_GRABAR ? 'grabar' : '');
   const MIC_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
-  const area = (k, ph, ini) => `<div class="campo"><textarea data-d="${k}" placeholder="${esc(ph || '')}">${esc(diarioDatos[k] || ini || '')}</textarea>`
-    + (modoVoz ? `<button type="button" class="mic" data-mic="${k}" aria-label="Dictar con la voz" title="Dictar con la voz">${MIC_SVG}</button>` : '') + '</div>';
+  // v2.52 (Gustavo, 13-12-2026): límite de 4000 caracteres en cada hueco de texto del diario, con contador «n / 4000» abajo a la derecha
+  const LIM_TXT = 4000;
+  const area = (k, ph, ini) => { const t = diarioDatos[k] || ini || '';
+    return `<div class="campo"><textarea data-d="${k}" maxlength="${LIM_TXT}" placeholder="${esc(ph || '')}">${esc(t)}</textarea>`
+    + (modoVoz ? `<button type="button" class="mic" data-mic="${k}" aria-label="Dictar con la voz" title="Dictar con la voz">${MIC_SVG}</button>` : '')
+    + `<span class="cont-txt" data-cont="${k}">${[...t].length} / ${LIM_TXT}</span></div>`; };
   let rec = null, recK = null, grab = null;
   const pensando = new Set();
   // La voz (dictado y grabación) vale para los huecos del diario y los del plan semana
@@ -1476,8 +1482,8 @@ window.CuentaAmable = (() => {
     caja.innerHTML = `
       <div class="querido">Querido diario,</div>
       <button type="button" class="dia-ver" data-a="dia-resumen">📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(fechaDiario()))}</button>
-      <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
+      <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="opciones">${ANIMOS.map(([v, n]) => sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)).join('')}${sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return sugWrap('animo', k, `<button type="button" data-a="diario-animo-txt" data-t="${esc(t)}" class="${r.animo_txt === t ? 'on' : ''}">${esc(l)}</button>`); }).join('')}${sugMas('animo')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Texto libre: cómo te sentiste, con tus palabras…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras">
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
@@ -1602,7 +1608,7 @@ window.CuentaAmable = (() => {
   });
   const crecer = ta => { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
-  diaCaja.addEventListener('input', e => { if (e.target.matches('textarea')) crecer(e.target); });
+  diaCaja.addEventListener('input', e => { if (e.target.matches('textarea')) { crecer(e.target); const c = e.target.parentElement && e.target.parentElement.querySelector('.cont-txt'); if (c) { const n = [...e.target.value].length; c.textContent = n + ' / ' + 4000; c.classList.toggle('lleno', n >= 4000); } } });
   diaCaja.addEventListener('input', e => { if (e.target.closest('.diario') && !e.target.matches('.valor-in, .din-emo, .din-txt')) { leerFormDiario(); guardarDiarioLuego(); } });
   // Botones de dinero (Gustavo, 4-12-2026): se edita dentro y, al salir del recuadro, queda guardado. Enter guarda; Escape cancela.
   diaCaja.addEventListener('focusout', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; setTimeout(() => { if (f.isConnected && !f.contains(document.activeElement)) guardarDinEd(f); }, 0); });
