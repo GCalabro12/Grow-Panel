@@ -180,6 +180,8 @@ body.visor-abierto{overflow:hidden}
 .din-wrap{display:inline-flex;align-items:center;gap:0}
 .sug-wrap{position:relative;display:inline-flex}
 .cont-txt{display:block;text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
+.ord-asa{display:inline-flex;align-items:center;flex:none;color:var(--mut);cursor:grab;padding:0 2px 0 0;margin-right:1px;touch-action:none;user-select:none}
+.sug-wrap.arrastrando{opacity:.55}
 .cont-txt.lleno{color:#b91c1c;font-weight:700}
 .diario .sug-lapiz,.diario .opciones button.sug-lapiz{position:absolute;right:-3px;bottom:-6px;width:20px;height:20px;padding:3px;border:1px solid var(--ln);border-radius:50%;background:var(--card);color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0}
 .sug-lapiz svg{width:12px;height:12px}
@@ -1261,7 +1263,15 @@ window.CuentaAmable = (() => {
     else { if (et) sug[g].ed[k] = et; else delete sug[g].ed[k]; }
     guardarSugLS();
   }
-  const sugWrap = (g, k, cuerpo) => `<span class="sug-wrap">${cuerpo}<button type="button" class="sug-lapiz" data-a="sug-edit" data-g="${g}" data-k="${esc(k)}" aria-label="Editar esta sugerencia" title="Editar">${ICO_LAPIZ}</button></span>`;
+  // v2.54 (encargo de Gustavo, 13-12-2026): cada botón tiene un asa de 3 puntos a la izquierda para arrastrarlo y cambiar el orden; el orden se guarda en este aparato
+  const ORD_LS = 'gp-orden';
+  let ordenG = {};
+  try { ordenG = JSON.parse(localStorage.getItem(ORD_LS) || '{}') || {}; } catch (e) { ordenG = {}; }
+  const ordenar = (grp, pares) => { const o = ordenG[grp] || [];
+    return pares.map((p, i) => [p, i]).sort((a, b) => { const ia = o.indexOf(String(a[0][0])), ib = o.indexOf(String(b[0][0]));
+      return (ia < 0 ? 1e6 + a[1] : ia) - (ib < 0 ? 1e6 + b[1] : ib); }).map(x => x[0][1]); };
+  const ASA = '<span class="ord-asa" title="Arrastra para cambiar el orden" aria-label="Arrastrar para cambiar el orden"><svg viewBox="0 0 6 16" width="6" height="14" aria-hidden="true"><circle cx="3" cy="3" r="1.6" fill="currentColor"/><circle cx="3" cy="8" r="1.6" fill="currentColor"/><circle cx="3" cy="13" r="1.6" fill="currentColor"/></svg></span>';
+  const sugWrap = (g, k, cuerpo, ord) => `<span class="sug-wrap" data-ord="${ord || g}" data-k="${esc(k)}">${ASA}${cuerpo}<button type="button" class="sug-lapiz" data-a="sug-edit" data-g="${g}" data-k="${esc(k)}" aria-label="Editar esta sugerencia" title="Editar">${ICO_LAPIZ}</button></span>`;
   const sugMas = g => `<button type="button" class="sug-mas" data-a="sug-add" data-g="${g}" aria-label="Añadir una sugerencia" title="Añadir una sugerencia">＋ Más</button>`;
   const enTexto = (area, l) => String(diarioDatos[area] || '').split(',').map(s => s.trim()).includes(l);
   const sugEditor = (g, k, cur, nuevo) => { const sp = cur.indexOf(' '), emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
@@ -1484,14 +1494,14 @@ window.CuentaAmable = (() => {
       <button type="button" class="dia-ver" data-a="dia-resumen">📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(fechaDiario()))}</button>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
-      <div class="opciones">${ANIMOS.map(([v, n]) => sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)).join('')}${sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return sugWrap('animo', k, `<button type="button" data-a="diario-animo-txt" data-t="${esc(t)}" class="${r.animo_txt === t ? 'on' : ''}">${esc(l)}</button>`); }).join('')}${sugMas('animo')}</div>
+      <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-animo-txt" data-t="${esc(t)}" class="${r.animo_txt === t ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Escribe un sentimiento corto…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras"><span class="cont-txt" data-cont-animo>${[...(r.animo_txt || '')].length} / 60</span>
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
         : '<div class="preg2">¿Qué te ayudó a sentirte así?</div>'
-          + '<div class="chips">' + BIEN.map(([k, n]) => sugWrap('bien', k, `<label><input type="checkbox" data-b="${k}"${bien.includes(k) ? ' checked' : ''}>${esc(sugEt('bien', k, n))}</label>`)).join('')
-            + sug.bien.extra.map(x => sugWrap('bien', x.id, `<label><input type="checkbox" data-xt="bien_otro" data-xl="${esc(x.l)}"${enTexto('bien_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)).join('') + sugMas('bien') + '</div>'
+          + '<div class="chips">' + ordenar('bien', BIEN.map(([k, n]) => [k, sugWrap('bien', k, `<label><input type="checkbox" data-b="${k}"${bien.includes(k) ? ' checked' : ''}>${esc(sugEt('bien', k, n))}</label>`)])
+            .concat(sug.bien.extra.map(x => [x.id, sugWrap('bien', x.id, `<label><input type="checkbox" data-xt="bien_otro" data-xl="${esc(x.l)}"${enTexto('bien_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)]))).join('') + sugMas('bien') + '</div>'
           + area('bien_otro', 'Otra cosa que fue bien…')}
       <div class="preg">3. 👎🏽 ¿Qué no ha ido tan bien y puede mejorar?</div>
       ${area('mejorar')}
@@ -1511,7 +1521,8 @@ window.CuentaAmable = (() => {
       ${area('aprendido')}
       <div class="preg">7. 💶 ¿Qué has hecho hoy en relación al dinero?</div>
       <div class="ayuda">Marca lo que corresponda o escríbelo con tus palabras.</div>
-      <div class="chips">${DINERO.map(([k, n]) => sugWrap('dinero', k, `<label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${esc(n)}</label>`)).join('')}${sug.dinero.extra.map(x => sugWrap('dinero', x.id, `<label><input type="checkbox" data-xt="dinero_otro" data-xl="${esc(x.l)}"${enTexto('dinero_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)).join('')}${sugMas('dinero')}</div>
+      <div class="chips">${ordenar('dinero', DINERO.map(([k, n]) => [k, sugWrap('dinero', k, `<label><input type="checkbox" data-din="${k}"${dinero.includes(k) ? ' checked' : ''}>${esc(n)}</label>`)])
+        .concat(sug.dinero.extra.map(x => [x.id, sugWrap('dinero', x.id, `<label><input type="checkbox" data-xt="dinero_otro" data-xl="${esc(x.l)}"${enTexto('dinero_otro', x.l) ? ' checked' : ''}>${esc(x.l)}</label>`)]))).join('')}${sugMas('dinero')}</div>
       ${area('dinero_otro', 'Otra cosa: un cobro, una venta, un gasto, una propuesta…')}
       <div class="preg">8. 🎯 Prepara tu calendario de mañana</div>
       <div class="paso-cal"><b>💲 Elige la tarea que te da dinero y ponle 💲 o 💵, al menos a una tarea de mañana</b>
@@ -1618,6 +1629,19 @@ window.CuentaAmable = (() => {
     if (f.dataset.cancel !== '1') { leerFormDiario(); guardarSug(f.dataset.g || 'dinero', f.dataset.k, f.querySelector('.din-emo').value, f.querySelector('.din-txt').value, f.dataset.new === '1'); }
     pintarDiario();
   }
+  // Arrastrar un botón por su asa: se reordena dentro de su grupo y, al soltar, el orden se guarda
+  let arrastreBtn = null;
+  diaCaja.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('.ord-asa'); if (!h) return; const w = h.closest('.sug-wrap'); if (!w) return;
+    e.preventDefault(); arrastreBtn = { w, grp: w.dataset.ord }; w.classList.add('arrastrando'); try { h.setPointerCapture(e.pointerId); } catch (err) {} });
+  diaCaja.addEventListener('pointermove', e => { if (!arrastreBtn) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest ? el.closest('.sug-wrap') : null;
+    if (!o || o === arrastreBtn.w || o.dataset.ord !== arrastreBtn.grp || o.parentElement !== arrastreBtn.w.parentElement) return;
+    const r = o.getBoundingClientRect();
+    if (e.clientX < r.left + r.width / 2) o.parentElement.insertBefore(arrastreBtn.w, o); else o.parentElement.insertBefore(arrastreBtn.w, o.nextSibling); });
+  const acabaArrastre = () => { if (!arrastreBtn) return; const { w, grp } = arrastreBtn; w.classList.remove('arrastrando');
+    const keys = [...w.parentElement.children].filter(x => x.classList && x.classList.contains('sug-wrap') && x.dataset.ord === grp).map(x => x.dataset.k);
+    ordenG[grp] = keys; try { localStorage.setItem(ORD_LS, JSON.stringify(ordenG)); } catch (err) {} arrastreBtn = null; };
+  diaCaja.addEventListener('pointerup', acabaArrastre); diaCaja.addEventListener('pointercancel', acabaArrastre);
   // Sugerencias propias de las preguntas 2 y 7: al marcarlas, su texto entra (o sale) del hueco libre de esa pregunta
   diaCaja.addEventListener('change', e => {
     const x = e.target; if (!(x.matches && x.matches('.diario input[data-xt]'))) return;
