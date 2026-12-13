@@ -1485,7 +1485,7 @@ window.CuentaAmable = (() => {
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="preg">1. ❤️ ¿Cómo te sentiste, con el día ya terminado?</div>
       <div class="opciones">${ANIMOS.map(([v, n]) => sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)).join('')}${sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return sugWrap('animo', k, `<button type="button" data-a="diario-animo-txt" data-t="${esc(t)}" class="${r.animo_txt === t ? 'on' : ''}">${esc(l)}</button>`); }).join('')}${sugMas('animo')}</div>
-      <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Texto libre: cómo te sentiste, con tus palabras…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras">
+      <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Escribe un sentimiento corto…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras"><span class="cont-txt" data-cont-animo>${[...(r.animo_txt || '')].length} / 60</span>
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
@@ -1608,7 +1608,8 @@ window.CuentaAmable = (() => {
   });
   const crecer = ta => { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
-  diaCaja.addEventListener('input', e => { if (e.target.matches('textarea')) { crecer(e.target); const c = e.target.parentElement && e.target.parentElement.querySelector('.cont-txt'); if (c) { const n = [...e.target.value].length; c.textContent = n + ' / ' + 4000; c.classList.toggle('lleno', n >= 4000); } } });
+  diaCaja.addEventListener('input', e => { if (e.target.matches('.animo-txt')) { const c = diaCaja.querySelector('[data-cont-animo]'); if (c) c.textContent = [...e.target.value].length + ' / 60'; }
+    if (e.target.matches('textarea')) { crecer(e.target); const c = e.target.parentElement && e.target.parentElement.querySelector('.cont-txt'); if (c) { const n = [...e.target.value].length; c.textContent = n + ' / ' + 4000; c.classList.toggle('lleno', n >= 4000); } } });
   diaCaja.addEventListener('input', e => { if (e.target.closest('.diario') && !e.target.matches('.valor-in, .din-emo, .din-txt')) { leerFormDiario(); guardarDiarioLuego(); } });
   // Botones de dinero (Gustavo, 4-12-2026): se edita dentro y, al salir del recuadro, queda guardado. Enter guarda; Escape cancela.
   diaCaja.addEventListener('focusout', e => { const f = e.target.closest && e.target.closest('.din-ed'); if (!f) return; setTimeout(() => { if (f.isConnected && !f.contains(document.activeElement)) guardarDinEd(f); }, 0); });
