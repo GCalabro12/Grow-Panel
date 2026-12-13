@@ -1240,6 +1240,11 @@ window.CuentaAmable = (() => {
   // v2.51 (Gustavo, 11-12-2026): preguntas 1, 2 y 7: botón «+ Más» para añadir sugerencias propias y lápiz en cada una para editarla; se guardan en este aparato.
   // v2.51 también quita la línea «Estas son las tareas del día». En 2 y 7 las propias se marcan escribiendo su texto en el hueco libre de esa pregunta (así no hace falta tocar el servidor).
   const SUG_LS = 'gp-sugerencias';
+  // v2.59 (Gustavo): todos los botones de la pregunta 1, también «Muy mal»…«Espectacular», se copian en la línea elegida
+  const PARTES = ['manana', 'tarde', 'noche'];
+  const enParte = (d, t) => PARTES.some(p => (d['animo_' + p] || []).includes(t));
+  // diarios anteriores a las tres líneas: la nota del día sigue saliendo marcada
+  const marcado = (d, t, v) => (d['animo_' + perAct] || []).includes(t) || (!!v && d.animo === v && !PARTES.some(p => (d['animo_' + p] || []).length));
   let perAct = 'manana';   // v2.56: parte del día que se está marcando en la pregunta 1 (mañana, tarde o noche)
   let sug = { animo: { ed: {}, extra: [] }, bien: { ed: {}, extra: [] }, dinero: { extra: [] } };
   try { const j = JSON.parse(localStorage.getItem(SUG_LS) || '{}') || {};
@@ -1495,8 +1500,8 @@ window.CuentaAmable = (() => {
       <button type="button" class="dia-ver" data-a="dia-resumen">📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(fechaDiario()))}</button>
       <div class="ayuda">Tus números del día los tienes en la pestaña «Datos apps».</div>
       <div class="preg">1. ❤️ ¿Cómo te sentiste?</div>
-      <div class="ayuda">En general, ¿cómo fue el día?</div>
-      <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${perAct}" data-t="${esc(t)}" class="${(r['animo_' + perAct] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
+      
+      <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-per" data-v="${v}" data-t="${esc(quitaEmoji(sugEt('animo', v, n)))}" class="${marcado(r, quitaEmoji(sugEt('animo', v, n)), v) ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${perAct}" data-t="${esc(t)}" class="${(r['animo_' + perAct] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Escribe un sentimiento corto…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras"><span class="cont-txt" data-cont-animo>${[...(r.animo_txt || '')].length} / 60</span>
       <div class="ayuda">Marca arriba los sentimientos y, en cada línea, pulsa la parte del día a la que van:</div>
       <div class="per-lineas">${PER.map(([p, n]) => `<label class="per-linea${perAct === p ? ' on' : ''}" data-per-l="${p}"><b>${n}</b><input type="text" class="per-input" data-per="${p}" maxlength="300" placeholder="Elige arriba o escribe aquí…" value="${esc((r['animo_' + p] || []).join(', '))}"></label>`).join('')}</div>
@@ -1620,7 +1625,7 @@ window.CuentaAmable = (() => {
   }
   // v2.57: las tres líneas de mañana, tarde y noche. Al entrar en una, los sentimientos de arriba se copian ahí.
   const refrescaPer = () => {
-    diaCaja.querySelectorAll('[data-a="diario-per"]').forEach(b => { b.dataset.p = perAct; b.classList.toggle('on', (diarioDatos['animo_' + perAct] || []).includes(b.dataset.t)); });
+    diaCaja.querySelectorAll('[data-a="diario-per"]').forEach(b => { b.dataset.p = perAct; b.classList.toggle('on', marcado(diarioDatos, b.dataset.t, Number(b.dataset.v))); });
     diaCaja.querySelectorAll('.per-linea').forEach(l => l.classList.toggle('on', l.dataset.perL === perAct));
     diaCaja.querySelectorAll('.per-input').forEach(i => { if (document.activeElement !== i) i.value = (diarioDatos['animo_' + i.dataset.per] || []).join(', '); });
   };
@@ -1629,7 +1634,7 @@ window.CuentaAmable = (() => {
     if (t.matches && t.matches('.per-input')) { perAct = t.dataset.per; refrescaPer(); }
   });
   diaCaja.addEventListener('change', e => { if (e.target.matches && e.target.matches('.per-input')) {
-    const p = e.target.dataset.per; diarioDatos['animo_' + p] = e.target.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 12);
+    const p = e.target.dataset.per; diarioDatos['animo_' + p] = e.target.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 30);
     guardarDiarioLuego(); refrescaPer(); } });
   const crecer = ta => { ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
   const crecerTodo = raiz => raiz.querySelectorAll('textarea').forEach(crecer);
@@ -1676,6 +1681,7 @@ window.CuentaAmable = (() => {
     const bien = [...(r.bien || []).map(k => (BIEN.concat(BIEN_ANTES).find(x => x[0] === k) || [k, k])[1]), r.bien_otro].filter(Boolean).join(' · ');
     const al = r.alineado ? (ALINEADO.find(x => x[0] === r.alineado) || [0, ''])[1] : '';
     return p('❤️ Cómo me sentí:', [r.animo ? (ANIMOS.find(x => x[0] === r.animo) || [0, ''])[1] : '', r.animo_txt || ''].filter(Boolean).join(' · '))
+      + [['manana', '🌅 Mañana:'], ['tarde', '☀️ Tarde:'], ['noche', '🌙 Noche:']].map(([k, n]) => p(n, (r['animo_' + k] || []).join(', '))).join('')
       + p('👍🏽 Qué fue bien:', bien) + p('👎🏽 Qué puede mejorar:', r.mejorar) + p('🔮 Quién soy:', r.quien_soy)
       + p('🔮 Viví alineado:', al + (r.porque ? (al ? ' — ' : '') + r.porque : '')) + p('🔮 ' + (r.valor || 'Conexión') + ':', (r.conexion || []).map(conexTxt).join(' · ')) + p('🙏🏽 Agradezco:', r.agradecer)
       + p('🧠 Aprendí:', r.aprendido)
@@ -2523,8 +2529,10 @@ window.CuentaAmable = (() => {
     else if (accion === 'diario-per') {   // v2.56: marca o desmarca un sentimiento en la parte del día elegida (perAct); se pueden marcar varios
       leerFormDiario();
       const kp = 'animo_' + perAct, t = a.dataset.t, l = (diarioDatos[kp] || []).slice(), i = l.indexOf(t);
-      if (i >= 0) l.splice(i, 1); else if (l.length < 12) l.push(t);
+      if (i >= 0) l.splice(i, 1); else if (l.length < 30) l.push(t);
       diarioDatos[kp] = l;
+      const v = Number(a.dataset.v);   // la nota general del día es la última que marcas
+      if (v) { if (i < 0) diarioDatos.animo = v; else if (diarioDatos.animo === v && !enParte(diarioDatos, t)) delete diarioDatos.animo; }
       pintarDiario(); guardarDiarioLuego(); return;
     }
     else if (accion === 'diario-persel') {   // v2.56: elige mañana, tarde o noche; los sentimientos de arriba se aplican a esa parte
