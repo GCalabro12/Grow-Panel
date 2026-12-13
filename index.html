@@ -214,6 +214,7 @@ body.visor-abierto{overflow:hidden}
 .dia-v-act{flex:none;padding:7px 12px;border:1px solid #fb923c;border-radius:999px;background:#fed7aa;color:#1c1300;font-weight:700;font-size:14px;cursor:pointer}
 .dia-v-act:disabled{opacity:.6;cursor:wait}
 .dia-v-est{padding:6px 18px 0;margin:0}
+.dia-v-fila span.neg{font-weight:700}
 .dia-v-der{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .dia-v-anim{min-height:17px;width:7.6em;text-align:left;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#ea580c}
 .dia-v-anim.fin{width:auto;text-align:right}
@@ -1206,9 +1207,14 @@ window.CuentaAmable = (() => {
       let filasPend = '', pendFijas = 0, pendFlex = 0;
       if (!hayFF && v.tareas_pendientes !== undefined) { usados.add('tareas_pendientes'); usados.add('tareas_flexibles_pendientes'); usados.add('tareas_fijas_pendientes');
         pendFlex = Math.max(0, Number(v.tareas_flexibles_pendientes) || 0); pendFijas = Math.max(0, (Number(v.tareas_pendientes) || 0) - pendFlex); }
+      // v2.62 (Gustavo): los datos de «Cuerpo» (pasos, vasos, pausas activas) solo salen si hay algo; apagados no aparecen
+      ['pasos', 'vasos', 'vasos_agua', 'agua', 'pausas_activas', 'pausas'].forEach(k => { if (v[k] !== undefined && !(Number(v[k]) > 0)) usados.add(k); });
+      // v2.62: «Bloques de atención», en negrita y encima de «Hábitos hechos»
+      let filaBloques = '';
+      if (v.bloques_atencion !== undefined) { usados.add('bloques_atencion'); filaBloques = fila('🧠', 'Bloques de atención', v.bloques_atencion).replace('<span>', '<span class="neg">'); }
       const filasLife = [['✅', 'Tareas completadas', 'tareas_hechas'], ['⏭️', 'Tareas saltadas', 'tareas_saltadas'], ['🗑️', 'Tareas borradas', 'tareas_borradas'],
-        ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes'], ['⏳', 'Tareas flexibles pendientes', 'tareas_flexibles_pendientes']]
-        .filter(([, , k]) => v[k] !== undefined && !usados.has(k)).map(([i, t, k]) => { usados.add(k); return fila(i, t, v[k]); });
+        ['➡️', 'Tareas pasadas a otro día', 'tareas_movidas'], ['🧠', 'Bloques de atención', ''], ['🌱', 'Hábitos hechos', 'habitos_hechos'], ['⏳', 'Tareas pendientes', 'tareas_pendientes'], ['⏳', 'Tareas flexibles pendientes', 'tareas_flexibles_pendientes']]
+        .filter(([, , k]) => k === '' || (v[k] !== undefined && !usados.has(k))).map(([i, t, k]) => { if (k === '') return filaBloques; usados.add(k); return fila(i, t, v[k]); });
       if (v.tarea_focus) { usados.add('tarea_focus'); filasLife.push(fila('🎯', 'En Focus', v.tarea_focus)); }
       const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas del día', tFijas), bloqueTareas('🌿 Tareas flexibles del día', tFlex, 0, 'flex')] : (hayLista || pendFijas || pendFlex) ? [bloqueTareas('📌 Tareas fijas del día', tareasDia, pendFijas), bloqueTareas('🌿 Tareas flexibles del día', [], pendFlex, 'flex')] : [];
       // Horas en agenda arriba, con aclaración de qué cuenta (lo calcula Amable Life con todo lo del calendario que tiene hora)
