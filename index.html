@@ -180,10 +180,11 @@ body.visor-abierto{overflow:hidden}
 .din-wrap{display:inline-flex;align-items:center;gap:0}
 .sug-wrap{position:relative;display:inline-flex}
 .cont-txt{display:block;text-align:right;font-size:12px;color:var(--mut);margin-top:2px}
-.per-fila{display:flex;align-items:flex-start;gap:8px;margin:6px 0}
-.per-n{flex:none;font-weight:600;font-size:14px;min-width:84px;padding-top:9px}
-.per-fila .opciones{flex:1;margin:0}
-.per-mas{margin-top:4px}
+.per-cajas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.per-caja{display:flex;flex-direction:column;align-items:flex-start;min-width:150px;max-width:100%;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:#fffdf5;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.per-caja b{font-size:14px}
+.per-caja span{font-size:12.5px;color:var(--mut);margin-top:2px}
+.per-caja.on{border:2px solid #f59e0b;background:#fef3c7}
 .ord-asa{display:inline-flex;align-items:center;flex:none;color:var(--mut);cursor:grab;padding:0 2px 0 0;margin-right:1px;touch-action:none;user-select:none}
 .sug-wrap.arrastrando{opacity:.55}
 .cont-txt.lleno{color:#b91c1c;font-weight:700}
@@ -1245,6 +1246,7 @@ window.CuentaAmable = (() => {
   // v2.51 (Gustavo, 11-12-2026): preguntas 1, 2 y 7: botón «+ Más» para añadir sugerencias propias y lápiz en cada una para editarla; se guardan en este aparato.
   // v2.51 también quita la línea «Estas son las tareas del día». En 2 y 7 las propias se marcan escribiendo su texto en el hueco libre de esa pregunta (así no hace falta tocar el servidor).
   const SUG_LS = 'gp-sugerencias';
+  let perAct = 'manana';   // v2.56: parte del día que se está marcando en la pregunta 1 (mañana, tarde o noche)
   let sug = { animo: { ed: {}, extra: [] }, bien: { ed: {}, extra: [] }, dinero: { extra: [] } };
   try { const j = JSON.parse(localStorage.getItem(SUG_LS) || '{}') || {};
     ['animo', 'bien', 'dinero'].forEach(g => { if (j[g] && typeof j[g] === 'object') { if (j[g].ed && typeof j[g].ed === 'object') sug[g].ed = j[g].ed; if (Array.isArray(j[g].extra)) sug[g].extra = j[g].extra.filter(x => x && x.id && typeof x.l === 'string').slice(0, 12); } }); } catch (e) {}
@@ -1503,8 +1505,9 @@ window.CuentaAmable = (() => {
       <div class="ayuda">En general, ¿cómo fue el día?</div>
       <div class="opciones">${ordenar('animo', ANIMOS.map(([v, n]) => [v, sugWrap('animo', v, `<button type="button" data-a="diario-animo" data-v="${v}" class="${r.animo === v ? 'on' : ''}">${esc(sugEt('animo', v, n))}</button>`)])).join('')}</div>
       <input class="animo-txt" data-animo-txt maxlength="60" placeholder="Escribe un sentimiento corto…" value="${esc(r.animo_txt || '')}" aria-label="Cómo te sentiste, con tus palabras"><span class="cont-txt" data-cont-animo>${[...(r.animo_txt || '')].length} / 60</span>
-      ${PER.map(([p, n]) => `<div class="per-fila"><span class="per-n">${n}</span><div class="opciones">${ordenar('per' + p, sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${p}" data-t="${esc(t)}" class="${(r['animo_' + p] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'per' + p)]; })).join('')}</div></div>`).join('')}
-      <div class="opciones per-mas">${sugMas('animo')}</div>
+      <div class="opciones">${ordenar('animotxt', sugAnimoTxt().map(([k, l]) => { const t = quitaEmoji(l); return [k, sugWrap('animo', k, `<button type="button" data-a="diario-per" data-p="${perAct}" data-t="${esc(t)}" class="${(r['animo_' + perAct] || []).includes(t) ? 'on' : ''}">${esc(l)}</button>`, 'animotxt')]; })).join('')}${sugMas('animo')}</div>
+      <div class="ayuda">Elige una parte del día y marca cómo te sentiste en ella:</div>
+      <div class="per-cajas">${PER.map(([p, n]) => `<button type="button" class="per-caja${perAct === p ? ' on' : ''}" data-a="diario-persel" data-p="${p}"><b>${n}</b><span>${esc((r['animo_' + p] || []).join(', ') || 'Sin marcar')}</span></button>`).join('')}</div>
       <div class="preg">2. 👍🏽 ¿Qué fue bien?</div>
       ${r.animo === 1 || r.animo === 2   // Gustavo, 9-11-2026: con «Muy mal» o «Mal» no se pregunta qué fue bien
         ? '<div class="ayuda">No hace falta responder: hoy marcaste que te sentiste mal.</div>'
@@ -2518,12 +2521,15 @@ window.CuentaAmable = (() => {
       const t = a.dataset.t; diarioDatos.animo_txt = diarioDatos.animo_txt === t ? '' : t;
       pintarDiario(); guardarDiarioLuego(); return;
     }
-    else if (accion === 'diario-per') {   // v2.55: sentimientos de una parte del día (mañana, tarde o noche); se pueden marcar varios
+    else if (accion === 'diario-per') {   // v2.56: marca o desmarca un sentimiento en la parte del día elegida (perAct); se pueden marcar varios
       leerFormDiario();
-      const kp = 'animo_' + a.dataset.p, t = a.dataset.t, l = (diarioDatos[kp] || []).slice(), i = l.indexOf(t);
+      const kp = 'animo_' + perAct, t = a.dataset.t, l = (diarioDatos[kp] || []).slice(), i = l.indexOf(t);
       if (i >= 0) l.splice(i, 1); else if (l.length < 12) l.push(t);
       diarioDatos[kp] = l;
       pintarDiario(); guardarDiarioLuego(); return;
+    }
+    else if (accion === 'diario-persel') {   // v2.56: elige mañana, tarde o noche; los sentimientos de arriba se aplican a esa parte
+      leerFormDiario(); perAct = a.dataset.p; pintarDiario(); return;
     }
     else if (accion === 'diario-animo' || accion === 'diario-alineado') {
       leerFormDiario();
