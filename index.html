@@ -1166,7 +1166,7 @@ window.CuentaAmable = (() => {
       const leido = await cargar();
       await unaVuelta; clearInterval(reloj);
       if (ultimoEnvioLife && ultimoEnvioLife > antes) respondio = true;   // si Life mandó datos nuevos, es que respondió, aunque su aviso llegara tarde
-      est.textContent = (respondio ? '' : 'Amable Life no respondió (¿está abierta en este aparato?). ') + est.textContent;
+      est.textContent = (respondio ? '' : 'Para traer lo de ahora, abre Amable Life en este mismo navegador (en otra pestaña) y vuelve a pulsar Actualizar. ') + est.textContent;
       anim.className = 'dia-v-anim fin'; anim.textContent = leido && respondio ? '✅ Actualizado' : '⚠️ No se pudo actualizar';
       btn.disabled = false;
     }
