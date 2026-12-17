@@ -1310,7 +1310,7 @@ window.CuentaAmable = (() => {
   const sugWrap = (g, k, cuerpo, ord) => `<span class="sug-wrap" data-ord="${ord || g}" data-k="${esc(k)}">${ASA}${cuerpo}<button type="button" class="sug-lapiz" data-a="sug-edit" data-g="${g}" data-k="${esc(k)}" aria-label="Editar esta sugerencia" title="Editar">${ICO_LAPIZ}</button></span>`;
   const sugMas = g => `<button type="button" class="sug-mas" data-a="sug-add" data-g="${g}" aria-label="Añadir una sugerencia" title="Añadir una sugerencia">＋ Más</button>`;
   const enTexto = (area, l) => String(diarioDatos[area] || '').split(',').map(s => s.trim()).includes(l);
-  const sugEditor = (g, k, cur, nuevo) => { const sp = cur.indexOf(' '), emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
+  const sugEditor = (g, k, cur, nuevo) => { const sp = cur.indexOf(' '), pri = sp > 0 ? cur.slice(0, sp) : '', hayEmo = sp > 0 && !/\p{L}/u.test(pri), emo = hayEmo ? pri : '', txt = hayEmo ? cur.slice(sp + 1) : cur;
     return `<span class="din-ed" data-g="${g}" data-k="${esc(k)}"${nuevo ? ' data-new="1"' : ''}><input class="din-emo" maxlength="4" value="${esc(emo)}" placeholder="🙂" aria-label="Emoji"><input class="din-txt" maxlength="22" value="${esc(txt)}" placeholder="Texto" aria-label="Texto (máximo 22 caracteres)"></span>`; };
   const diarioHecho = r => !!(r.hecho || (r.animo && (r.sapo || r.planificado)));
   const BIEN_ANTES = [['rutina_manana', 'Hice mi rutina matutina'], ['ejercicio', 'Hice ejercicio'], ['rutina_noche', 'Hice mi rutina nocturna']];   // diarios anteriores
