@@ -1555,7 +1555,7 @@ window.CuentaAmable = (() => {
       <div class="conex-fila"><span class="conex-col"><select class="conex-a" aria-label="Qué hiciste" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_A.map(([k, n]) => `<option value="${k}"${conexUlt.a === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-a-txt" maxlength="60" placeholder="Qué hiciste…" value="${esc(conexUlt.at || '')}"${conexUlt.a === 'otro' ? '' : ' hidden'}></span>
         <span class="conex-col"><select class="conex-p" aria-label="Con quién" onchange="this.nextElementSibling.hidden=this.value!=='otro'">${CONEX_P.map(([k, n]) => `<option value="${k}"${conexUlt.p === k ? ' selected' : ''}>${n}</option>`).join('')}</select><input class="conex-p-txt" maxlength="60" placeholder="Con quién…" value="${esc(conexUlt.pt || '')}"${conexUlt.p === 'otro' ? '' : ' hidden'}></span>
         <button type="button" class="conex-add" data-a="conex-add">Añadir</button></div>
-      ${(r.conexion || []).length ? `<ul class="conex-lista">${r.conexion.map((x, i) => `<li><span>✓ ${esc(conexTxt(x))}</span><button type="button" data-a="conex-del" data-i="${i}" aria-label="Quitar" title="Quitar">×</button></li>`).join('')}</ul>` : ''}
+      ${(r.conexion || []).length ? `<ul class="conex-lista">${r.conexion.map((x, i) => `<li><span class="conex-ed" data-a="conex-edit" data-i="${i}" title="Pulsa para editar" role="button" tabindex="0">✓ ${esc(conexTxt(x))}</span><button type="button" data-a="conex-del" data-i="${i}" aria-label="Quitar" title="Quitar">×</button></li>`).join('')}</ul>` : ''}
       <div class="preg">5. 🙏🏽 ¿Algo que agradecer? <span class="reg-nota">(opcional)</span></div>
       ${area('agradecer')}
       <div class="preg">6. 🧠 ¿Qué has aprendido? <span class="reg-nota">(opcional)</span></div>
@@ -2538,6 +2538,32 @@ window.CuentaAmable = (() => {
       const emo = sp > 0 ? cur.slice(0, sp) : '', txt = sp > 0 ? cur.slice(sp + 1) : cur;
       a.closest('.din-wrap').outerHTML = `<span class="din-ed" data-k="${k}"><input class="din-emo" maxlength="4" value="${esc(emo)}" aria-label="Emoji"><input class="din-txt" maxlength="22" value="${esc(txt)}" aria-label="Texto (máximo 22 caracteres)"></span>`;
       diaCaja.querySelector(`.din-ed[data-k="${k}"] .din-txt`).focus(); return;
+    }
+    else if (accion === 'conex-edit') {   // pulsar la acción para cambiar su texto
+      if (a.querySelector('input')) return;
+      leerFormDiario();
+      const i = Number(a.dataset.i), x = (diarioDatos.conexion || [])[i];
+      if (!x) return;
+      a.innerHTML = '<input class="conex-ed-txt" maxlength="120" value="' + esc(conexTxt(x)) + '" aria-label="Editar esta acción" style="width:100%;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--fg)">';
+      a.classList.remove('conex-ed');
+      const inp = a.querySelector('.conex-ed-txt');
+      let hecho = false;
+      const guardar = ok => {
+        if (hecho) return; hecho = true;
+        const t = inp.value.trim();
+        if (ok && t) {
+          const lista = Array.isArray(diarioDatos.conexion) ? diarioDatos.conexion.slice() : [];
+          lista[i] = { a: 'otro', at: t, p: 'otro', pt: '' };
+          diarioDatos.conexion = lista;
+          if (valorPrac.v) diarioDatos.valor = valorPrac.v; if (valorPrac.v2) diarioDatos.valor2 = valorPrac.v2;
+          guardarDiarioLuego();
+        }
+        pintarDiario();
+      };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); guardar(true); } else if (e.key === 'Escape') guardar(false); });
+      inp.addEventListener('blur', () => guardar(true));
+      inp.addEventListener('click', e => e.stopPropagation());
+      inp.focus(); inp.select(); return;
     }
     else if (accion === 'conex-add' || accion === 'conex-del') {
       leerFormDiario();
