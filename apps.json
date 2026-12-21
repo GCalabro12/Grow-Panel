@@ -103,6 +103,14 @@
       "registro": "amable-sleep",
       "acento": "#8b7cf6",
       "registro_activo": true
+    },
+    {
+      "id": "amable-mind",
+      "nombre": "Amable Mind",
+      "url": "https://gcalabro12.github.io/Amable-Mind/",
+      "icono": "https://gcalabro12.github.io/Amable-Mind/icon-192.png",
+      "color": "#F6F3EC",
+      "acento": "#A95330"
     }
   ]
 }
