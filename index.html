@@ -625,18 +625,64 @@ window.CuentaAmable = (() => {
   const CONFIG = { apiKey: 'AIzaSyBgutkr0jGcono1GZLz6XiC9TSP83ux8lg', authDomain: 'equilibra-6aff8.firebaseapp.com',
     projectId: 'equilibra-6aff8', appId: '1:682128349771:web:9e27263f55cab679ba8bce' };
   const BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const FB_APP_GROW = 'grow-panel';
+/* 29-12-2026: sesión propia de esta app. Las apps de Amable Life compartían la clave
+   «firebase:authUser:<apiKey>:[DEFAULT]» del mismo dominio y cerrar sesión en una cerraba todas.
+   En la primera carga se copia la sesión antigua a las tres claves propias y se retira la compartida;
+   así nadie pierde la sesión y a partir de ahí cada app cierra solo la suya.
+   Firebase 10 guarda la sesión en IndexedDB (firebaseLocalStorageDb); también se mira localStorage
+   por si la sesión venía de una versión anterior o de un navegador sin IndexedDB. */
+async function migrarSesionFirebase(apiKey){
+  const LS = window.localStorage, marca = 'fbSesionPropia.migrado';
+  try{
+    if(LS.getItem(marca)) return;
+    const apps = ['amable-life', 'amable-flow', 'grow-panel'];
+    const vieja = 'firebase:authUser:' + apiKey + ':[DEFAULT]';
+    // 1) IndexedDB (lo normal en Firebase 10)
+    try{
+      if(window.indexedDB){
+        const db = await new Promise((ok, ko) => {
+          const r = indexedDB.open('firebaseLocalStorageDb', 1);
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+          r.onupgradeneeded = () => { try{ if(!r.result.objectStoreNames.contains('firebaseLocalStorage')) r.result.createObjectStore('firebaseLocalStorage', {keyPath: 'fbase_key'}); }catch(e){} };
+        });
+        const lee = k => new Promise((ok, ko) => { const r = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ko(r.error); });
+        const pone = (k, v) => new Promise((ok, ko) => { const tx = db.transaction('firebaseLocalStorage', 'readwrite'); tx.objectStore('firebaseLocalStorage').put({fbase_key: k, value: v}); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); });
+        const borra = k => new Promise((ok, ko) => { const tx = db.transaction('firebaseLocalStorage', 'readwrite'); tx.objectStore('firebaseLocalStorage').delete(k); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); });
+        const old = await lee(vieja);
+        if(old && old.value){
+          for(const n of apps){ const k = 'firebase:authUser:' + apiKey + ':' + n; const cur = await lee(k); if(!cur || !cur.value) await pone(k, old.value); }
+          await borra(vieja);
+        }
+        try{ db.close(); }catch(e){}
+      }
+    }catch(e){}
+    // 2) localStorage (sesiones antiguas / navegadores sin IndexedDB)
+    try{
+      const dato = LS.getItem(vieja);
+      if(dato){
+        for(const n of apps){ const k = 'firebase:authUser:' + apiKey + ':' + n; if(!LS.getItem(k)) LS.setItem(k, dato); }
+        LS.removeItem(vieja);
+      }
+    }catch(e){}
+    try{ LS.setItem(marca, '1'); }catch(e){}
+  }catch(e){}
+}
+  function authGP(){ try{ return firebase.app(FB_APP_GROW).auth(); }catch(e){ return null; } }
   const avisos = new Set();
   let usuario = null, listo = null;
   const cargar = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
   function iniciar() {
     if (listo) return listo;
     listo = (async () => {
+      await migrarSesionFirebase(CONFIG.apiKey);
       if (!window.firebase) { await cargar(BASE + 'firebase-app-compat.js'); await cargar(BASE + 'firebase-auth-compat.js'); }
-      if (!firebase.apps.length) firebase.initializeApp(CONFIG);
-      firebase.auth().getRedirectResult().catch(() => {});
+      if (!firebase.apps.some(a => a.name === FB_APP_GROW)) firebase.initializeApp(CONFIG, FB_APP_GROW);
+      authGP().getRedirectResult().catch(() => {});
       await new Promise(ok => {
         let primera = true;
-        firebase.auth().onAuthStateChanged(u => {
+        authGP().onAuthStateChanged(u => {
           const conGoogle = u && u.providerData.some(p => p.providerId === 'google.com');
           usuario = conGoogle ? u : null;
           // Para las apps de esta misma dirección: con qué Gmail has entrado en Grow Panel (GrowPanel.correo())
@@ -656,10 +702,10 @@ window.CuentaAmable = (() => {
     async entrar() {
       await iniciar();
       const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-      try { await firebase.auth().signInWithPopup(p); }
-      catch (e) { if (/popup|cancelled|blocked/i.test(e.code || '')) await firebase.auth().signInWithRedirect(p); else throw e; }
+      try { await authGP().signInWithPopup(p); }
+      catch (e) { if (/popup|cancelled|blocked/i.test(e.code || '')) await authGP().signInWithRedirect(p); else throw e; }
     },
-    async salir() { await iniciar(); await firebase.auth().signOut(); },
+    async salir() { await iniciar(); await authGP().signOut(); },
     // Pide entrar con otro Gmail en una ventana de Google, sin tocar tu sesión de Grow Panel. Devuelve { token, email }.
     async otroGmail() {
       await iniciar();
