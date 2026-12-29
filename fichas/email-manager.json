@@ -1,0 +1,24 @@
+{
+  "ficha": 1,
+  "id": "email-manager",
+  "app": "Email Manager",
+  "version": null,
+  "estado": "aviso",
+  "mensaje": "1 correo requiere acción",
+  "cifras": [
+    {
+      "valor": 1,
+      "etiqueta": "🔴 acción"
+    },
+    {
+      "valor": 1,
+      "etiqueta": "🟡 leer"
+    },
+    {
+      "valor": 9,
+      "etiqueta": "revisados"
+    }
+  ],
+  "actualizado": "2026-12-29T08:21:50+01:00",
+  "frecuencia_horas": 24
+}
