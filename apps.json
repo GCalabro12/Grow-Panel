@@ -14,7 +14,7 @@
     {
       "id": "email-manager",
       "nombre": "Email Manager",
-      "ficha": "https://gcalabro12.github.io/Email-Manager/estado.json",
+      "ficha": "https://gcalabro12.github.io/Grow-Panel/fichas/email-manager.json",
       "url": "https://mail.google.com/",
       "externa": true,
       "emoji": "📬",
