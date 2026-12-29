@@ -4,9 +4,9 @@
     {
       "id": "finan-gus",
       "nombre": "Amable Money",
-      "ficha": "https://gcalabro12.github.io/Finan-Gus/estado.json",
-      "url": "https://gcalabro12.github.io/Finan-Gus/",
-      "icono": "https://gcalabro12.github.io/Finan-Gus/iconos/icono-192.png",
+      "ficha": "https://gcalabro12.github.io/Amable-Money/estado.json",
+      "url": "https://gcalabro12.github.io/Amable-Money/",
+      "icono": "https://gcalabro12.github.io/Amable-Money/iconos/icono-192.png",
       "color": "#0f766e",
       "oculta": true,
       "registro": "amable-money"
