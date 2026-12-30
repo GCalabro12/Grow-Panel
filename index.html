@@ -286,7 +286,7 @@ body.visor-abierto{overflow:hidden}
 .reg-app-cab{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .reg-logo{width:38px;height:38px;border-radius:10px;background:var(--c,#1f2937);display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
 .reg-logo img{width:100%;height:100%;object-fit:cover}
-.reg-app[data-id="equilibra"] .reg-logo{background:transparent}   /* Amable Life: icono transparente, sin cuadro oscuro (Gustavo, 17-11-2026) */
+.reg-app[data-id="equilibra"] .reg-logo{background:transparent}   /* Amable Calendar: icono transparente, sin cuadro oscuro (Gustavo, 17-11-2026) */
 .reg-app-cab b{display:block}
 .reg-app-cab .reg-nombre{font-size:18px;font-weight:800;line-height:1.2;min-width:0}
 .reg-app-cab[data-a="plegar-app"]{cursor:pointer;user-select:none;border-radius:10px}
@@ -620,13 +620,13 @@ window.gpListo = nombre => {
 })();
 
 // Cuenta Amable = la cuenta de Google de la persona (ver CUENTA-AMABLE.md).
-// Usa el proyecto Firebase de Amable Life: como están en la misma dirección, si ya entraste en Amable Life, aquí también.
+// Usa el proyecto Firebase de Amable Calendar: como están en la misma dirección, si ya entraste en Amable Calendar, aquí también.
 window.CuentaAmable = (() => {
   const CONFIG = { apiKey: 'AIzaSyBgutkr0jGcono1GZLz6XiC9TSP83ux8lg', authDomain: 'equilibra-6aff8.firebaseapp.com',
     projectId: 'equilibra-6aff8', appId: '1:682128349771:web:9e27263f55cab679ba8bce' };
   const BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const FB_APP_GROW = 'grow-panel';
-/* 29-12-2026: sesión propia de esta app. Las apps de Amable Life compartían la clave
+/* 29-12-2026: sesión propia de esta app. Las apps de Amable Calendar compartían la clave
    «firebase:authUser:<apiKey>:[DEFAULT]» del mismo dominio y cerrar sesión en una cerraba todas.
    En la primera carga se copia la sesión antigua a las tres claves propias y se retira la compartida;
    así nadie pierde la sesión y a partir de ahí cada app cierra solo la suya.
@@ -916,7 +916,7 @@ async function migrarSesionFirebase(apiKey){
       if (NO_SUMAR.test(f.dato)) d.semana = Number(f.valor) || 0;   // filas ordenadas por fecha: queda el último
       else d.semana += Number(f.valor) || 0;
     });
-    // Pasos: si hay Amable PC y Amable Life, cuentan los de Amable PC (regla de Gustavo, 6-11-2026)
+    // Pasos: si hay Amable PC y Amable Calendar, cuentan los de Amable PC (regla de Gustavo, 6-11-2026)
     if (porApp['amable-pc'] && porApp['amable-pc'].pasos && porApp['amable-life'] && porApp['amable-life'].pasos) {
       delete porApp['amable-life'].pasos;
       if (!Object.keys(porApp['amable-life']).length) delete porApp['amable-life'];
@@ -1183,17 +1183,17 @@ async function migrarSesionFirebase(apiKey){
   let diarioDia = new Date().getHours() < 12 ? 'ayer' : 'hoy', diarioDatos = {}, diarioT = null;
   const fechaDiario = () => { if (/^\d{4}-/.test(diarioDia)) return diarioDia; const d = new Date(); if (diarioDia === 'ayer') d.setDate(d.getDate() - 1); return dia(d); };
   const diaLargoTxt = f => { const s = new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
-  // «Así fue tu día» (v2.34): ventana grande con los datos de las apps de ese día, primero Amable Life
+  // «Así fue tu día» (v2.34): ventana grande con los datos de las apps de ese día, primero Amable Calendar
   async function abrirDiaResumen() {
     const f = fechaDiario();
     const viejo = document.getElementById('dia-ventana'); if (viejo) viejo.remove();
     const velo = document.createElement('div'); velo.id = 'dia-ventana'; velo.className = 'dia-ventana-velo';
-    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(f))}</h2><div class="dia-v-der"><button type="button" class="dia-v-act" data-actualizar="1" title="Pide a Amable Life que mande ya sus tareas">🔄 Actualizar</button><span class="dia-v-anim" role="status"></span></div><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-est reg-nota"></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
+    velo.innerHTML = `<div class="dia-ventana" role="dialog" aria-modal="true" aria-label="Así fue tu día"><div class="dia-v-cab"><h2>📖 Lo que han informado tus apps de este día · ${esc(diaLargoTxt(f))}</h2><div class="dia-v-der"><button type="button" class="dia-v-act" data-actualizar="1" title="Pide a Amable Calendar que mande ya sus tareas">🔄 Actualizar</button><span class="dia-v-anim" role="status"></span></div><button type="button" class="dia-v-x" data-cerrar="1" aria-label="Cerrar" title="Cerrar">×</button></div><div class="dia-v-est reg-nota"></div><div class="dia-v-cuerpo"><span class="reg-nota">Mirando tus apps…</span></div></div>`;
     document.body.appendChild(velo);
     velo.addEventListener('click', e => { if (e.target === velo || e.target.closest('[data-cerrar]')) velo.remove(); else if (e.target.closest('[data-actualizar]')) actualizar(e.target.closest('[data-actualizar]')); });
     const cuerpo = velo.querySelector('.dia-v-cuerpo'), est = velo.querySelector('.dia-v-est');
     let ultimoEnvioLife = '';
-    // v2.47: «Actualizar» avisa a Amable Life (mismo navegador, por BroadcastChannel) para que mande ya sus datos; si no está abierta, no responde
+    // v2.47: «Actualizar» avisa a Amable Calendar (mismo navegador, por BroadcastChannel) para que mande ya sus datos; si no está abierta, no responde
     async function actualizar(btn) {
       btn.disabled = true; est.textContent = '';
       // v2.61: debajo del botón se va escribiendo «Actualizando» letra a letra, en bucle, hasta que termina
@@ -1212,7 +1212,7 @@ async function migrarSesionFirebase(apiKey){
       const leido = await cargar();
       await unaVuelta; clearInterval(reloj);
       if (ultimoEnvioLife && ultimoEnvioLife > antes) respondio = true;   // si Life mandó datos nuevos, es que respondió, aunque su aviso llegara tarde
-      est.textContent = (respondio ? '' : 'Para traer lo de ahora, abre Amable Life en este mismo navegador (en otra pestaña) y vuelve a pulsar Actualizar. ') + est.textContent;
+      est.textContent = (respondio ? '' : 'Para traer lo de ahora, abre Amable Calendar en este mismo navegador (en otra pestaña) y vuelve a pulsar Actualizar. ') + est.textContent;
       anim.className = 'dia-v-anim fin'; anim.textContent = leido && respondio ? '✅ Actualizado' : '⚠️ No se pudo actualizar';
       btn.disabled = false;
     }
@@ -1225,9 +1225,9 @@ async function migrarSesionFirebase(apiKey){
       // Cada app y cada lista es un bloque que se pliega: chevron a la izquierda (abajo = desplegado) y desplegados por defecto
       const CH = '<span class="dia-v-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
       const v = porApp['amable-life'] || {}, usados = new Set();
-      // Gustavo, 10-12-2026: en «Así fue tu día» no se enseñan estos datos de Amable Life (se dejan «Tareas pendientes» y «Tareas flexibles pendientes»)
+      // Gustavo, 10-12-2026: en «Así fue tu día» no se enseñan estos datos de Amable Calendar (se dejan «Tareas pendientes» y «Tareas flexibles pendientes»)
       ['areas_accion', 'bloques_con_tareas', 'bloques_total', 'eventos_hechos', 'eventos_hoy', 'tareas_fijas_pendientes', 'tareas_total'].forEach(k => usados.add(k));
-      // Nombres de las tareas (una por línea) que Amable Life deja en «lista_tareas_…»: todo junto en «Tareas del día», con lo que pasó a cada una a la derecha
+      // Nombres de las tareas (una por línea) que Amable Calendar deja en «lista_tareas_…»: todo junto en «Tareas del día», con lo que pasó a cada una a la derecha
       const nombresDe = k => typeof v[k] === 'string' ? v[k].split('\n').map(s => s.trim()).filter(Boolean) : [];
       const lHechas = nombresDe('lista_tareas_hechas'), lMovidas = nombresDe('lista_tareas_movidas'), lBorradas = nombresDe('lista_tareas_borradas');
       const lSaltadas = nombresDe('lista_tareas_saltadas').filter(n => !lMovidas.includes(n));   // una saltada que se pasó a otro día cuenta como «pasada»
@@ -1265,16 +1265,16 @@ async function migrarSesionFirebase(apiKey){
         .filter(([, , k]) => k === '' || (v[k] !== undefined && !usados.has(k))).map(([i, t, k]) => { if (k === '') return filaBloques; usados.add(k); return fila(i, t, v[k]); });
       if (v.tarea_focus) { usados.add('tarea_focus'); filasLife.push(fila('🎯', 'En Focus', v.tarea_focus)); }
       const bloquesLista = hayFF ? [bloqueTareas('📌 Tareas fijas del día', tFijas), bloqueTareas('🌿 Tareas flexibles del día', tFlex, 0, 'flex')] : (hayLista || pendFijas || pendFlex) ? [bloqueTareas('📌 Tareas fijas del día', tareasDia, pendFijas), bloqueTareas('🌿 Tareas flexibles del día', [], pendFlex, 'flex')] : [];
-      // Horas en agenda arriba, con aclaración de qué cuenta (lo calcula Amable Life con todo lo del calendario que tiene hora)
+      // Horas en agenda arriba, con aclaración de qué cuenta (lo calcula Amable Calendar con todo lo del calendario que tiene hora)
       let filaHoras = '';
       if (v.horas_agenda_hoy !== undefined) { usados.add('horas_agenda_hoy'); filaHoras = fila('🕒', 'Horas en agenda (todo lo del calendario que tiene hora: citas, tareas y hábitos; lo que se solapa cuenta una sola vez)', v.horas_agenda_hoy); }
       const restoLife = Object.entries(v).filter(([k]) => !usados.has(k)).map(([k, val]) => fila('•', nombreDato(k, 'amable-life'), val));
       const faltan = [v.tareas_borradas === undefined && !v.lista_tareas_borradas ? 'las tareas borradas' : '', v.tareas_movidas === undefined && !v.lista_tareas_movidas ? 'las pasadas a otro día' : '', bloquesLista.length ? '' : 'los nombres de las tareas'].filter(Boolean);
       // v2.63 (Gustavo): el logo de cada app entre el triángulo y el nombre
       const logoApp = info => info && /^https:\/\//.test(info.icono || '') ? `<img class="dia-v-logo" src="${esc(info.icono)}" alt="">` : `<span class="dia-v-logo">${esc((info && info.emoji) || '📱')}</span>`;
-      let html = `<details class="dia-v-sec" open><summary>${CH}${logoApp((apps || []).find(x => x.registro === 'amable-life'))}<span>Amable Life · tu calendario</span></summary>`
-        + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasPend + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Life no dejó números este día.</p>')
-        + (faltan.length ? `<p class="reg-nota">Amable Life todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
+      let html = `<details class="dia-v-sec" open><summary>${CH}${logoApp((apps || []).find(x => x.registro === 'amable-life'))}<span>Amable Calendar · tu calendario</span></summary>`
+        + (Object.keys(v).length ? filaHoras + bloquesLista.join('') + filasPend + filasLife.join('') + restoLife.join('') :'<p class="reg-nota">Amable Calendar no dejó números este día.</p>')
+        + (faltan.length ? `<p class="reg-nota">Amable Calendar todavía no envía ${faltan.join(' ni ')}.</p>` : '') + '</details>';
       // v2.63: las demás apps, en dos columnas si la pantalla es ancha
       html += '<div class="dia-v-otras">';
       Object.keys(porApp).filter(a => a !== 'amable-life').sort().forEach(a => {
@@ -1287,11 +1287,11 @@ async function migrarSesionFirebase(apiKey){
           + datos.map(([k, val]) => fila('•', nombreDato(k, a), val)).join('') + '</details>';
       });
       cuerpo.innerHTML = html + '</div>';
-      // Cuándo envió Amable Life por última vez (el servidor guarda la hora en UTC)
+      // Cuándo envió Amable Calendar por última vez (el servidor guarda la hora en UTC)
       const ult = filas.filter(x => x.app === 'amable-life' && x.enviado).map(x => x.enviado).sort().pop();
       ultimoEnvioLife = ult || '';
-      if (ult) { const d = new Date(ult.replace(' ', 'T') + 'Z'); est.textContent = isNaN(d) ? '' : `Amable Life actualizó estos datos el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; }
-      else est.textContent = 'Amable Life no ha enviado datos de este día.';
+      if (ult) { const d = new Date(ult.replace(' ', 'T') + 'Z'); est.textContent = isNaN(d) ? '' : `Amable Calendar actualizó estos datos el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; }
+      else est.textContent = 'Amable Calendar no ha enviado datos de este día.';
       return true;
     } catch (e) { cuerpo.innerHTML = '<p class="reg-nota">No se pudieron leer los números de tus apps. Cierra y vuelve a abrir esta ventana.</p>'; return false; } };
     await cargar();
@@ -1383,7 +1383,7 @@ async function migrarSesionFirebase(apiKey){
   // Micrófono para dictar en cada hueco de texto (Gustavo, 9-11-2026): icono de línea, nunca emoji.
   // Dos formas: el dictado del navegador (Chrome, Android) o, si no hay o falla (Brave…), grabar la voz y que el registro
   // la pase a texto con IA (POST /transcribir). Primer toque: empieza (rojo). Segundo toque: para y escribe.
-  // Pregunta 8 (Gustavo, 9-11-2026; 25-11-2026 la tarea rana pasa a ser la tarea de dinero 💲/💵): la tarea 💲 y las 2 estrellas se ponen en el calendario de Amable Life
+  // Pregunta 8 (Gustavo, 9-11-2026; 25-11-2026 la tarea rana pasa a ser la tarea de dinero 💲/💵): la tarea 💲 y las 2 estrellas se ponen en el calendario de Amable Calendar
   const LIFE_URL = 'https://gcalabro12.github.io/Amable-Life/';
   const ICO_CAL_LINEA = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   const ICO_HECHO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1540,20 +1540,20 @@ async function migrarSesionFirebase(apiKey){
     if (modoVoz === 'directo') dictadoDirecto(k); else empezarGrabacion(k);
   }));
 
-  // Números de Amable Life del día, a la derecha de «¿Qué fue bien?» (Gustavo, 9-11-2026)
+  // Números de Amable Calendar del día, a la derecha de «¿Qué fue bien?» (Gustavo, 9-11-2026)
   const numCache = {};
   async function cargarNumerosDiario(forzar) {
     const caja = diaCaja.querySelector('.dia-num'); if (!caja) return;
     const f = fechaDiario();
     if (!forzar && numCache[f]) { caja.innerHTML = numCache[f]; return; }
-    caja.innerHTML = '<span class="reg-nota">Mirando Amable Life…</span>';
+    caja.innerHTML = '<span class="reg-nota">Mirando Amable Calendar…</span>';
     const boton = '<button type="button" class="num-rec" data-a="dia-num"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button>';
     let html;
     try {
       const r = await pedir('/registro?fecha=' + f + '&app=amable-life'); if (!r.ok) throw new Error(r.status);
       const filas = (await r.json()).filas || [], v = {}; let ult = 0;
       filas.forEach(x => { v[x.dato] = x.valor; const ms = Date.parse((x.enviado || '').replace(' ', 'T') + 'Z'); if (ms > ult) ult = ms; });
-      if (!filas.length) html = `Amable Life no ha dejado números de este día. ${boton}`;
+      if (!filas.length) html = `Amable Calendar no ha dejado números de este día. ${boton}`;
       else {
         const n = x => `<b>${Number(x) || 0}</b>`, partes = [n(v.tareas_hechas) + ' tareas completadas'];
         if (v.tareas_saltadas !== undefined) partes.push(n(v.tareas_saltadas) + ' saltadas');
@@ -1563,7 +1563,7 @@ async function migrarSesionFirebase(apiKey){
         html = `${partes.join(' · ')}${cuando ? ` · <span class="num-act">${cuando}</span>` : ' '}${boton}`;
       }
       numCache[f] = html;
-    } catch (e) { html = `<span class="num-act">No se pudieron leer los números de Amable Life.</span>${boton}`; }
+    } catch (e) { html = `<span class="num-act">No se pudieron leer los números de Amable Calendar.</span>${boton}`; }
     if (diaCaja.querySelector('.dia-num') === caja) caja.innerHTML = html;
   }
   function pintarDiario(anterior) {
@@ -1614,11 +1614,11 @@ async function migrarSesionFirebase(apiKey){
       ${area('dinero_otro', 'Otra cosa: un cobro, una venta, un gasto, una propuesta…')}
       <div class="preg">8. 🎯 Prepara tu calendario de mañana</div>
       <div class="paso-cal"><b>🔮 Elige la tarea más importante a primera hora que harás focus, y ponle 🔮, al menos a una tarea de mañana</b>
-        <div class="ayuda">En Amable Life, abre la tarea y pon 🔮 al principio del título. Es la que harás primero mañana, a primera hora, con toda tu atención.</div></div>
+        <div class="ayuda">En Amable Calendar, abre la tarea y pon 🔮 al principio del título. Es la que harás primero mañana, a primera hora, con toda tu atención.</div></div>
       <div class="paso-cal"><b>⭐ Ponle prioridad estrella a 2 tareas importantes de mañana</b>
         <div class="ayuda">En cada una, elige «Prioridad alta (tarea estrella)»: la ⭐ se pone sola al principio.</div></div>
       <div class="cal-botones">
-        <a class="btn-life" href="${LIFE_URL}" target="_blank" rel="noopener">${ICO_CAL_LINEA}Abrir Amable Life</a>
+        <a class="btn-life" href="${LIFE_URL}" target="_blank" rel="noopener">${ICO_CAL_LINEA}Abrir Amable Calendar</a>
         <button type="button" data-a="diario-planificado" class="btn-hecho${r.planificado ? ' on' : ''}" aria-pressed="${r.planificado ? 'true' : 'false'}">${ICO_HECHO}${r.planificado ? 'Punto 8 hecho' : 'Marcar el punto 8 como hecho'}</button>
       </div>
       ${r.sapo || r.otras_tareas ? '<div class="ayuda" style="margin-top:10px">Lo que escribiste aquí antes:</div>' + area('sapo', 'Mi tarea sapo de mañana…') + area('otras_tareas', 'Otras 2 tareas importantes…') : ''}
@@ -1993,7 +1993,7 @@ async function migrarSesionFirebase(apiKey){
     + (modoVoz ? `<button type="button" class="mic" data-mic="p_${k}" aria-label="Dictar con la voz" title="Dictar con la voz">${MIC_SVG}</button>` : '') + '</div>';
   const preguntaPlan = q => `<div class="plan-q"><div class="preg2">${q.t}</div>${q.ayuda ? `<div class="ayuda">${q.ayuda}</div>` : ''}${areaPlan(q.k, q.ph)}</div>`;
   const abiertaPlan = id => { try { return localStorage.getItem('growpanel.sec.plan-' + id) === '1'; } catch (e) { return false; } };   // plegados por defecto (Gustavo, 18-11-2026)
-  const botonesLife = `<div class="plan-pasos"><a class="btn-life" href="${LIFE_URL}" target="_blank" rel="noopener">${ICO_CAL_LINEA}Abrir Amable Life</a></div>`;
+  const botonesLife = `<div class="plan-pasos"><a class="btn-life" href="${LIFE_URL}" target="_blank" rel="noopener">${ICO_CAL_LINEA}Abrir Amable Calendar</a></div>`;
   function bloquePlan(s, sub) {
     let h = `<details class="sec${sub ? ' sub' : ''}" data-sec="plan-${s.id}"${abiertaPlan(s.id) ? ' open' : ''}><summary>${s.t}</summary><div class="sec-cuerpo">`;
     if (s.intro) h += `<div class="plan-intro">${s.intro}</div>`;
@@ -2398,7 +2398,7 @@ async function migrarSesionFirebase(apiKey){
     revisarAlarma();
   }
 
-  // --- Alarma del diario a pantalla completa, con sonido (como las de Amable Life) ---
+  // --- Alarma del diario a pantalla completa, con sonido (como las de Amable Calendar) ---
   let ctxAudio = null, sonido = null;
   function abrirAudio() { try { ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)(); if (ctxAudio.state === 'suspended') ctxAudio.resume(); } catch (e) {} }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, abrirAudio, { passive: true }));

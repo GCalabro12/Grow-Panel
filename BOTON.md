@@ -74,7 +74,7 @@ Grow Panel crea la **clave de Grow Panel** de cada usuario (sección «📊 Mi r
 sus números al registro diario (`https://registro-diario.proud-hill-016b.workers.dev`, detalles en `APPs WEBs\Registro diario\LEEME.md`).
 
 - Se guarda en `localStorage` con el nombre `growpanel.clave` (43 caracteres `A-Za-z0-9_-`).
-- **Apps en gcalabro12.github.io** (Amable PC, Amable Flow, Amable Life…), abiertas en el mismo navegador que Grow Panel:
+- **Apps en gcalabro12.github.io** (Amable PC, Amable Flow, Amable Calendar…), abiertas en el mismo navegador que Grow Panel:
   `GrowPanel.clave()` devuelve la clave, sin pedir nada al usuario. En otras direcciones, o si no hay clave, devuelve `null`.
 - **Qué clave gana:** si `GrowPanel.clave()` devuelve una clave, se usa esa. Si devuelve `null`, se usa la que el usuario pegó en la app.
 - **Desde v1.13 la clave se crea sola** al abrir Grow Panel (nunca se cambia una que ya existe) y el usuario no la ve salvo que la busque.
@@ -151,5 +151,5 @@ buzón común (el registro diario) en cuanto cambian:
   Evento de respuesta en la app: `growpanel-unida` (detail = respuesta del registro).
 
 ## Pasos: una sola app (Gustavo, 6-11-2026)
-- Si la persona tiene Amable PC y Amable Life, los pasos que cuentan en Grow Panel (tarjetas, resumen y resumen con IA) son
-  los de Amable PC. Si solo tiene Amable Life, los de Amable Life. Las apps pueden seguir enviando sus pasos: Grow Panel elige.
+- Si la persona tiene Amable PC y Amable Calendar, los pasos que cuentan en Grow Panel (tarjetas, resumen y resumen con IA) son
+  los de Amable PC. Si solo tiene Amable Calendar, los de Amable Calendar. Las apps pueden seguir enviando sus pasos: Grow Panel elige.

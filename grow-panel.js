@@ -16,7 +16,7 @@
    ↑ ↓ del teclado) se cambia el orden. Se guarda en este navegador (localStorage «growpanel.orden»).
 */
 (() => {
-  const VERSION = 'v2.72';
+  const VERSION = 'v2.73';
   const BASE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
   const ESTADOS = {
     ok: 'Todo bien', aviso: 'Con avisos', error: 'Con errores', pausa: 'En pausa', mudo: 'Sin noticias'
@@ -174,7 +174,7 @@ a.app:hover{border-color:var(--c)}
     // Con qué cuenta envía cada app (lo dice el registro) y con cuál ha entrado Grow Panel
     res.__cuentas = {}; (filas && filas.cuentas || []).forEach(c => { res.__cuentas[c.app] = c; });
     res.__miCuenta = (filas && filas.miCuenta) || '';
-    // Pasos: con Amable PC y Amable Life, cuentan los de Amable PC (regla de Gustavo, 6-11-2026)
+    // Pasos: con Amable PC y Amable Calendar, cuentan los de Amable PC (regla de Gustavo, 6-11-2026)
     res.__pasosDePC = !!(ultimo['amable-pc'] && ultimo['amable-pc'].datos.pasos !== undefined);
     if (res.__pasosDePC && ultimo['amable-life']) delete ultimo['amable-life'].datos.pasos;
     Object.entries(ultimo).forEach(([app, v]) => {
@@ -287,7 +287,7 @@ a.app:hover{border-color:var(--c)}
         const locales = appsLocales();
         const todas = (reg.apps || []).map(a => {
           const l = locales[a.id];
-          // 17-11-2026: una dirección apuntada que ya no existe (p. ej. Amable Life en /Equilibra/, 404) no manda sobre apps.json
+          // 17-11-2026: una dirección apuntada que ya no existe (p. ej. Amable Calendar en /Equilibra/, 404) no manda sobre apps.json
           const vieja = l && Array.isArray(a.urls_viejas) && a.urls_viejas.some(v => String(l.url || '').startsWith(v));
           return l && !vieja && urlSegura(l.url) && !a.externa ? Object.assign({}, a, { url: l.url }) : a;
         });

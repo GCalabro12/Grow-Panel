@@ -12,11 +12,11 @@ Hoy cada app tiene su propio sistema de cuentas:
 
 | App | Cuentas | ¿Google? |
 |---|---|---|
-| Amable Life | Firebase `equilibra-6aff8` | sí («Continuar con Google») |
+| Amable Calendar | Firebase `equilibra-6aff8` | sí («Continuar con Google») |
 | Amable Fit | Firebase `app-unbreakable` | sí |
 | Amable PC | Worker propio `amable-pc-api` | sí («Continuar con Google») |
 | Amable Meta | Worker propio `metas-amables-api` | por confirmar |
-| Grow Panel | ninguna → «Entrar con Google» (usa el proyecto Firebase de Amable Life, que ya admite gcalabro12.github.io) |
+| Grow Panel | ninguna → «Entrar con Google» (usa el proyecto Firebase de Amable Calendar, que ya admite gcalabro12.github.io) |
 
 No hace falta mover las cuentas de cada app: basta con que todas reconozcan el mismo `sub` de Google.
 
