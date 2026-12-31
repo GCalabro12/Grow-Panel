@@ -4,21 +4,21 @@
   "app": "Email Manager",
   "version": null,
   "estado": "aviso",
-  "mensaje": "2 correos requieren acción",
+  "mensaje": "3 correos requieren acción",
   "cifras": [
     {
-      "valor": 2,
+      "valor": 3,
       "etiqueta": "🔴 acción"
     },
     {
-      "valor": 3,
+      "valor": 2,
       "etiqueta": "🟡 leer"
     },
     {
-      "valor": 22,
+      "valor": 10,
       "etiqueta": "revisados"
     }
   ],
-  "actualizado": "2026-12-30T06:14:45+01:00",
+  "actualizado": "2026-12-31T06:14:53+01:00",
   "frecuencia_horas": 24
 }
