@@ -84,14 +84,15 @@
     {
       "id": "equilibra",
       "nombre": "Amable Calendar",
-      "url": "https://gcalabro12.github.io/Amable-Life/",
-      "icono": "https://gcalabro12.github.io/Amable-Life/img/icono-life-192.png",
+      "url": "https://amablecalendar.practicaintegral.com/",
+      "icono": "https://amablecalendar.practicaintegral.com/img/icono-life-192.png",
       "color": "#140f26",
       "registro": "amable-life",
       "acento": "#ca7d27",
       "registro_activo": true,
       "urls_viejas": [
-        "https://gcalabro12.github.io/Equilibra/"
+        "https://gcalabro12.github.io/Equilibra/",
+        "https://gcalabro12.github.io/Amable-Life/"
       ]
     },
     {
