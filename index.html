@@ -620,7 +620,7 @@ window.gpListo = nombre => {
 })();
 
 // Cuenta Amable = la cuenta de Google de la persona (ver CUENTA-AMABLE.md).
-// Usa el proyecto Firebase de Amable Calendar: como están en la misma dirección, si ya entraste en Amable Calendar, aquí también.
+// Usa el mismo proyecto Firebase que Amable Calendar; cada app guarda su propia sesión.
 window.CuentaAmable = (() => {
   const CONFIG = { apiKey: 'AIzaSyBgutkr0jGcono1GZLz6XiC9TSP83ux8lg', authDomain: 'equilibra-6aff8.firebaseapp.com',
     projectId: 'equilibra-6aff8', appId: '1:682128349771:web:9e27263f55cab679ba8bce' };
@@ -685,7 +685,7 @@ async function migrarSesionFirebase(apiKey){
         authGP().onAuthStateChanged(u => {
           const conGoogle = u && u.providerData.some(p => p.providerId === 'google.com');
           usuario = conGoogle ? u : null;
-          // Para las apps de esta misma dirección: con qué Gmail has entrado en Grow Panel (GrowPanel.correo())
+          // Para las apps de esta misma dirección y las que se abren desde Grow Panel: con qué Gmail has entrado (GrowPanel.correo())
           try { if (usuario && usuario.email) localStorage.setItem('growpanel.correo', usuario.email); else localStorage.removeItem('growpanel.correo'); } catch (e) {}
           if (primera) { primera = false; ok(); }
           avisos.forEach(f => f(usuario));
@@ -1384,7 +1384,7 @@ async function migrarSesionFirebase(apiKey){
   // Dos formas: el dictado del navegador (Chrome, Android) o, si no hay o falla (Brave…), grabar la voz y que el registro
   // la pase a texto con IA (POST /transcribir). Primer toque: empieza (rojo). Segundo toque: para y escribe.
   // Pregunta 8 (Gustavo, 9-11-2026; 25-11-2026 la tarea rana pasa a ser la tarea de dinero 💲/💵): la tarea 💲 y las 2 estrellas se ponen en el calendario de Amable Calendar
-  const LIFE_URL = 'https://gcalabro12.github.io/Amable-Life/';
+  const LIFE_URL = 'https://amablecalendar.practicaintegral.com/';
   const ICO_CAL_LINEA = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   const ICO_HECHO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

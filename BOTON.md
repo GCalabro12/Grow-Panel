@@ -32,7 +32,7 @@ cualquier mejora llega a todas las apps a la vez.
 ## Cómo funciona
 
 - Al abrirse, la app se apunta en la memoria del navegador (`localStorage`, clave `growpanel.apps`): solo nombre y dirección.
-  Las apps de `gcalabro12.github.io` comparten esa memoria, así que se ven entre sí.
+  Las apps de `gcalabro12.github.io` comparten esa memoria, así que se ven entre sí. Amable Calendar, que vive en su propio dominio, no comparte esa memoria: se une al abrirla desde Grow Panel (como las apps de otra dirección).
 - Las apps de otra dirección (Calistenia, Mi Reproductor) se enteran cuando se abren **desde Grow Panel**:
   el enlace trae `?growpanel=N` y la app lo recuerda (`growpanel.n`). La dirección se limpia sola.
 - Al tocar el botón se abre Grow Panel con un botón **«← Volver a la app»**.
@@ -74,11 +74,11 @@ Grow Panel crea la **clave de Grow Panel** de cada usuario (sección «📊 Mi r
 sus números al registro diario (`https://registro-diario.proud-hill-016b.workers.dev`, detalles en `APPs WEBs\Registro diario\LEEME.md`).
 
 - Se guarda en `localStorage` con el nombre `growpanel.clave` (43 caracteres `A-Za-z0-9_-`).
-- **Apps en gcalabro12.github.io** (Amable PC, Amable Flow, Amable Calendar…), abiertas en el mismo navegador que Grow Panel:
+- **Apps en gcalabro12.github.io** (Amable PC, Amable Flow…), abiertas en el mismo navegador que Grow Panel:
   `GrowPanel.clave()` devuelve la clave, sin pedir nada al usuario. En otras direcciones, o si no hay clave, devuelve `null`.
 - **Qué clave gana:** si `GrowPanel.clave()` devuelve una clave, se usa esa. Si devuelve `null`, se usa la que el usuario pegó en la app.
 - **Desde v1.13 la clave se crea sola** al abrir Grow Panel (nunca se cambia una que ya existe) y el usuario no la ve salvo que la busque.
-- **Apps en otra dirección (Amable Meta, Amable Fit…):** al abrirlas desde una tarjeta de Grow Panel, la clave viaja detrás de `#gpclave=`
+- **Apps en otra dirección (Amable Calendar, Amable Meta, Amable Fit…):** al abrirlas desde una tarjeta de Grow Panel, la clave viaja detrás de `#gpclave=`
   (esa parte de la dirección nunca se envía a internet). `grow-panel-boton.js` la guarda en esa dirección y la quita de la barra al momento.
   Desde entonces `GrowPanel.clave()` también funciona ahí. Solo se pasa a direcciones que están en `apps.json`.
   Riesgo aceptado: la clave solo da acceso a números de uso.
@@ -92,7 +92,7 @@ sus números al registro diario (`https://registro-diario.proud-hill-016b.worker
 - Las apps la leen antes de programar el envío:
   `GET https://registro-diario.proud-hill-016b.workers.dev/ajustes` con la misma autorización que usan para enviar
   (token de Firebase o clave) → `{"hora_resumen":"21:30","elegida":true}`. Si falla, usar 20:00.
-- Las apps de gcalabro12.github.io también tienen `GrowPanel.horaResumen()` (copia local, sin red).
+- Las apps de gcalabro12.github.io también tienen `GrowPanel.horaResumen()` (copia local, sin red). Amable Calendar, en su dominio, la recibe por la red como las de otra dirección.
 
 ## Los números del día los manda Grow Panel (desde v1.22, 6-11-2026)
 Gustavo: «Grow Panel lo pide a la aplicación y ésta le pasa el dato». La app no tiene que enviar nada al registro:
@@ -115,7 +115,7 @@ buzón común (el registro diario) en cuanto cambian:
   (`visibilitychange` → oculto, con `fetch(..., {keepalive:true})`). Si la app cuenta en segundo plano (pasos), también cada 15 min.
 - No mandar si todo vale 0 y ya se mandaron números ese día.
 - La hora del resumen (GET /ajustes) es la hora a la que se cierra el día, no la del envío.
-- Las apps de gcalabro12.github.io pueden además poner `datos` en su ficha: Grow Panel los manda él (ver arriba).
+- Las apps de gcalabro12.github.io pueden además poner `datos` en su ficha: Grow Panel los manda él (ver arriba). Amable Calendar, en su dominio, los manda directamente al registro diario.
 - El Worker solo cambia la hora de «enviado» si el número cambia de verdad. Grow Panel la usa para decir en cada app
   «actualizado hace 30 min / hace 1 h»: así se sabe desde cuándo están al día sus números.
 
