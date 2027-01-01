@@ -48,7 +48,10 @@
     {
       "id": "metas-amables",
       "nombre": "Amable Meta",
-      "url": "https://app.practicaintegral.club/",
+      "url": "https://meta.amableapp.com/",
+      "urls_viejas": [
+        "https://app.practicaintegral.club/"
+      ],
       "icono": "https://app.practicaintegral.club/icon-192.png",
       "registro": "amable-meta",
       "acento": "#cb4767",
@@ -84,13 +87,14 @@
     {
       "id": "equilibra",
       "nombre": "Amable Calendar",
-      "url": "https://amable-calendar.practicaintegral.com/",
+      "url": "https://calendar.amableapp.com/",
       "icono": "https://amable-calendar.practicaintegral.com/img/icono-life-192.png",
       "color": "#140f26",
       "registro": "amable-life",
       "acento": "#ca7d27",
       "registro_activo": true,
       "urls_viejas": [
+        "https://amable-calendar.practicaintegral.com/",
         "https://gcalabro12.github.io/Equilibra/",
         "https://gcalabro12.github.io/Amable-Life/"
       ]

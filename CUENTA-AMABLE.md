@@ -2,6 +2,8 @@
 
 Decidido por Gustavo el 6-11-2026 («camino 2»).
 
+Dominio propio **amableapp.com** (comprado 1-1-2027): calendar.amableapp.com = Amable Calendar, meta.amableapp.com = Amable Meta. De momento son redirecciones 302 a las direcciones de antes; la mudanza completa la hacen DeepSeek (Calendar) y ChatGPT (Meta).
+
 ## La regla
 **La Cuenta Amable es la cuenta de Google de la persona.** Google da a cada cuenta un número fijo (`sub`), igual en todas
 las apps y en todos los aparatos. El registro diario y Grow Panel identifican a la persona por ese número, así que:
@@ -16,7 +18,7 @@ Hoy cada app tiene su propio sistema de cuentas:
 | Amable Fit | Firebase `app-unbreakable` | sí |
 | Amable PC | Worker propio `amable-pc-api` | sí («Continuar con Google») |
 | Amable Meta | Worker propio `metas-amables-api` | por confirmar |
-| Grow Panel | ninguna → «Entrar con Google» (usa el proyecto Firebase de Amable Calendar, que admite gcalabro12.github.io y amable-calendar.practicaintegral.com) |
+| Grow Panel | ninguna → «Entrar con Google» (usa el proyecto Firebase de Amable Calendar, que admite gcalabro12.github.io y amable-calendar.practicaintegral.com; calendar.amableapp.com aún no: lo añade DeepSeek en su Fase 1) |
 
 No hace falta mover las cuentas de cada app: basta con que todas reconozcan el mismo `sub` de Google.
 
